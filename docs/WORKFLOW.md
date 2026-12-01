@@ -26,6 +26,28 @@ This comes up often (UI titles, GitHub issues, and JS RegExp):
 - In JavaScript strings, use `\\` to display a single `\` to the user.
 - In `new RegExp("...")` / template strings, don’t over-escape `\s`, `\d`, etc. (`\\s` inside the *RegExp string* matches a literal `\s`, not whitespace).
 
+## Tests, lint and CI
+
+All harnesses are discovered from `package.json` (`test:*` scripts) by one runner, so a new
+harness cannot be forgotten (the old hand-written chain silently orphaned 23 of 86 tests):
+
+```bash
+npm run test:quick   # every code test, no display needed (~30 s)
+npm test             # code tests + UI smokes (needs a display; use xvfb-run on headless Linux)
+npm run lint         # ESLint baseline: errors block, unused bindings are reported as warnings
+npm run format:check # Prettier check for tests/ (the enforced scope grows over time)
+```
+
+- Groups come from the script name: `test:ui-*` needs Electron and a display, everything else is a
+  code test. `test:quick`, `test:all` and `test:release-preflight` are meta scripts and never run
+  from the runner.
+- `node tests/run-all.mjs --list` shows what would run; `--filter <text>`, `--bail`, `--verbose` and
+  `--timeout <ms>` narrow or instrument a run.
+- `.github/workflows/ci.yml` runs the code tests on Linux, Windows and macOS for every pull request
+  and every push to `master`, plus the UI smokes on Linux under `xvfb`. Set `PYTHON` when the Python
+  binary is not `python3` (the Windows job uses `python`).
+- The remaining ESLint `no-unused-vars` warnings are a tracked cleanup backlog, not a gate.
+
 ## Branch Status
 
 - `feat/playback-autoscroll` — experimental / archived (kept for history; do not base new work on it).

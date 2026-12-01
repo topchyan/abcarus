@@ -34,8 +34,7 @@ async function main() {
   const modulePath = path.resolve(__dirname, "../../src/main/global_header_store.js");
   let globalHeaderStore;
   try {
-    // eslint-disable-next-line global-require, import/no-dynamic-require
-    globalHeaderStore = require(modulePath);
+        globalHeaderStore = require(modulePath);
   } catch (error) {
     if (error && error.code === "MODULE_NOT_FOUND") {
       fail("global_header_store.js is not implemented yet (expected red migration contract)");

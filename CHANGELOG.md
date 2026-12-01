@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Continuous integration for pull requests and every push to `master`: code tests on Linux, Windows and macOS, UI smokes on Linux under `xvfb`, plus ESLint and a formatting check.
+- One test runner (`tests/run-all.mjs`, wired to `npm run test:quick` and `npm test`) discovers every `test:*` script, replacing the hand-maintained chain that left 23 of 86 harnesses out of the default run. `--list`, `--filter`, `--bail`, `--verbose` and `--timeout` are available.
+- An ESLint baseline that fails on real defects (undefined names, duplicate declarations, unsafe `finally`, lost `catch` causes) while reporting unused bindings as warnings, and a Prettier configuration for new test code.
+
 ### Changed
 - Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
@@ -13,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Messages that did not start with one of 26 hard-coded English prefixes were silently dropped (about 107 of 140 literal messages), so many errors and warnings never reached the user.
 - Prepared playback is actually cached again: the payload key stored when a tune is prepared and the key compared before Play now come from one builder, so a follow-up Play of an unchanged tune no longer re-parses it.
 - Payload Mode compared its cache key against a sanitized text it never stored, which disabled playback reuse in that mode as well.
+- Entering Raw Mode now normalizes a stale "modified" state before switching: the helper existed but was never passed to the feature, and an empty `catch` hid the resulting `ReferenceError`.
+- The Library tree refresh callback no longer references an undefined `sourceFiles` identifier.
+- SoundFont fallback status updates no longer `return` from a `finally` block that discarded the pending result and swallowed errors.
+- Removed a dead duplicate `atomicWriteFileWithRetry` in the main process (the later declaration was the live one).
+- The transpose harness declares `tonicPc` instead of leaking a global, and rollback errors keep their original error as `cause`.
 
 ## [1.14.1] - 2026-12-01
 ### Changed

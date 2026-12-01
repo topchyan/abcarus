@@ -110,7 +110,7 @@ async function replaceCatalogCategoryTransaction({
         }
       }
       if (rollbackFailures.length) {
-        throw new Error(`${error.message}\n\nRollback also failed for:\n${rollbackFailures.join("\n")}`);
+        throw new Error(`${error.message}\n\nRollback also failed for:\n${rollbackFailures.join("\n")}`, { cause: error });
       }
       throw error;
     }

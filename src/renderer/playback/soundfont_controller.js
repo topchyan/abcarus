@@ -199,10 +199,11 @@ function createSoundfontController({
           soundfontLoadPromise = null;
           soundfontLoadTarget = null;
         }
-        if (generation !== loadGeneration) return;
-        if (ok) setStatusText("", 0);
-        if (!isWaitingForFirstNote()) setCaption();
-        if (ok && !isPlaying() && !isPaused() && !isWaitingForFirstNote()) setStatus("OK");
+        if (generation === loadGeneration) {
+          if (ok) setStatusText("", 0);
+          if (!isWaitingForFirstNote()) setCaption();
+          if (ok && !isPlaying() && !isPaused() && !isWaitingForFirstNote()) setStatus("OK");
+        }
       }
     })();
     soundfontLoadPromise = currentPromise;

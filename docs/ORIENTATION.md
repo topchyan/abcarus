@@ -137,10 +137,10 @@ By policy (see [WORKFLOW.md](WORKFLOW.md) and `.gitignore`):
 ## Quick commands (common)
 
 - Run tests/harnesses (when relevant):
-  - `npm run test:measures`
-  - `npm run test:transpose`
-  - `npm run test:settings`
-  - `npm run test:truth-scale`
+  - `npm run test:quick` — all code tests through `tests/run-all.mjs` (~30 s)
+  - `npm test` — code tests + UI smokes (needs a display)
+  - `npm run lint` — ESLint baseline
+  - Single harness: `npm run test:settings`, `npm run test:transpose`, …
 
 ## Releases (patch/minor/major)
 

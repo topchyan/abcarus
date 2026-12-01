@@ -53,7 +53,7 @@ function createPlaybackPayloadController({
     const scopedOptions = selectionRuntime.getScopedOptions();
     return {
       skipDrums: Boolean(selectionRuntime.getSkipDrumsOnce())
-        || (scopedOptions ? !Boolean(scopedOptions.allowMidiDrums) : false),
+        || (scopedOptions ? !scopedOptions.allowMidiDrums : false),
       skipGchords: transport.playbackSkipGchordsOnce === true
         || (scopedOptions ? Boolean(scopedOptions.muteGchords) : false),
       ignoreRepeats: transport.playbackIgnoreRepeatsOnce === true,

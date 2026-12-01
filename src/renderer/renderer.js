@@ -784,7 +784,7 @@ const payloadModeFeature = createPayloadModeFeature({
     if (payloadModeDecorations) payloadModeDecorations.refresh();
   },
   scheduleRender: scheduleRenderNow,
-  scheduleLibraryTree: () => scheduleRenderLibraryTree(sourceFiles),
+  scheduleLibraryTree: () => scheduleRenderLibraryTree(),
   showToast,
   setStatus,
 });
@@ -3147,6 +3147,7 @@ rawModeFeature = createRawModeFeature({
   setDirtyIndicator,
   ensureSafeToAbandonCurrentDoc,
   ensureSafeToEnterRaw: rawModeEnterGuard.ensureSafeToEnterRaw,
+  normalizeCleanStateBeforeRaw: rawModeEnterGuard.normalizeCleanStateBeforeRaw,
   confirmUnsavedChanges,
   setTuneMetaText,
   buildTuneMetaLabel,

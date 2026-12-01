@@ -110,7 +110,7 @@ for (const [level, expectedDelay] of [["warn", 5200], ["error", 8000]]) {
 
 {
   timerDelays.length = 0;
-  const { controller, toastElement } = makeController();
+  const { controller } = makeController();
   controller.showToast("Custom.", { level: "error", durationMs: 1000 });
   assert.deepEqual(timerDelays, [1000], "explicit durationMs must win");
 }

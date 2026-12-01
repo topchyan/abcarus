@@ -16,14 +16,10 @@ function main() {
   const normalizePath = path.resolve(__dirname, "../../src/main/settings_normalize.js");
   const propertiesPath = path.resolve(__dirname, "../../src/main/properties.js");
   const printLayoutPath = path.resolve(__dirname, "../../src/main/print_layout.js");
-  // eslint-disable-next-line global-require, import/no-dynamic-require
-  const { getSettingsSchema, getDefaultSettings } = require(schemaPath);
-  // eslint-disable-next-line global-require, import/no-dynamic-require
-  const { normalizeConversionToolSettings, normalizeMicrotonalSettings } = require(normalizePath);
-  // eslint-disable-next-line global-require, import/no-dynamic-require
-  const { encodePropertiesFromSchema, parseSettingsPatchFromProperties } = require(propertiesPath);
-  // eslint-disable-next-line global-require, import/no-dynamic-require
-  const {
+    const { getSettingsSchema, getDefaultSettings } = require(schemaPath);
+    const { normalizeConversionToolSettings, normalizeMicrotonalSettings } = require(normalizePath);
+    const { encodePropertiesFromSchema, parseSettingsPatchFromProperties } = require(propertiesPath);
+    const {
     applyPrintPageMargins,
     normalizePrintPageMargins,
     printPageBodyPadding,

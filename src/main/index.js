@@ -1863,51 +1863,6 @@ function isMissingFileError(err) {
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
-async function atomicWriteFileWithRetry(filePath, data, { attempts = 5 } = {}) {
-  const absPath = String(filePath || "");
-  if (!absPath) throw new Error("Missing file path.");
-  const dir = path.dirname(absPath);
-  const tmpPath = path.join(dir, `.${path.basename(absPath)}.${process.pid}.${Date.now()}.tmp`);
-  const backupPath = path.join(dir, `.${path.basename(absPath)}.${process.pid}.${Date.now()}.bak`);
-  await fs.promises.writeFile(tmpPath, data, "utf8");
-  let lastErr = null;
-  for (let i = 0; i < attempts; i += 1) {
-    try {
-      try {
-        await fs.promises.rename(tmpPath, absPath);
-        return;
-      } catch (e) {
-        let backedUp = false;
-        try {
-          await fs.promises.rename(absPath, backupPath);
-          backedUp = true;
-        } catch (backupErr) {
-          if (!isMissingFileError(backupErr)) throw backupErr;
-        }
-        try {
-          await fs.promises.rename(tmpPath, absPath);
-          if (backedUp) {
-            try { await fs.promises.unlink(backupPath); } catch {}
-          }
-          return;
-        } catch (replaceErr) {
-          if (backedUp) {
-            try { await fs.promises.rename(backupPath, absPath); } catch {}
-          }
-          throw replaceErr;
-        }
-      }
-    } catch (e) {
-      lastErr = e;
-      const code = e && e.code ? String(e.code) : "";
-      if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") break;
-      await new Promise((r) => setTimeout(r, 50 * (i + 1)));
-    }
-  }
-  try { await fs.promises.unlink(tmpPath); } catch {}
-  throw lastErr || new Error("Unable to write file.");
-}
-
 function applySettingsPatch(patch) {
   const next = { ...getDefaultSettings(), ...appState.settings, ...patch };
   if (patch && patch.libraryUiStateByRoot && typeof patch.libraryUiStateByRoot === "object") {

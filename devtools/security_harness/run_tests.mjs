@@ -207,7 +207,7 @@ const debugDumpSource = await readFile("src/renderer/app/diagnostics/debug_dump_
 assert.match(debugDumpSource, /privacyNotice:/);
 
 const releaseWorkflow = await readFile(".github/workflows/release-assets.yml", "utf8");
-assert.match(releaseWorkflow, /^permissions:\n  contents: read$/m);
-assert.match(releaseWorkflow, /^  publish-release:[\s\S]*?^    permissions:\n      contents: write$/m);
+assert.match(releaseWorkflow, /^permissions:\n {2}contents: read$/m);
+assert.match(releaseWorkflow, /^ {2}publish-release:[\s\S]*?^ {4}permissions:\n {6}contents: write$/m);
 
 console.log("security harness: all tests passed");

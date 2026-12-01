@@ -12,6 +12,15 @@ async function importRendererModule(filePath) {
 
 const { createRawModeFeature } = await importRendererModule(resolve("src/renderer/tools/raw_mode/raw_mode_feature.js"));
 
+// Regression guard: the clean-state normalizer existed in raw_mode_enter_guard.js but was
+// never passed to the feature, and the empty catch around its call hid the ReferenceError.
+const rendererSource = await readFile(resolve("src/renderer/renderer.js"), "utf8");
+assert.match(
+  rendererSource,
+  /normalizeCleanStateBeforeRaw:\s*rawModeEnterGuard\.normalizeCleanStateBeforeRaw/,
+  "Raw Mode must wire normalizeCleanStateBeforeRaw into createRawModeFeature",
+);
+
 const layoutCss = await readFile(resolve("src/renderer/styles/05-editor-layout.css"), "utf8");
 assert.match(
   layoutCss,
@@ -28,6 +37,7 @@ function createHarness({ readDelay = 0, confirmChoice = "cancel" } = {}) {
   let suppressDirty = false;
   let editorText = currentDoc.content;
   let ensureSafeCalls = 0;
+  let normalizeCalls = 0;
   let readCalls = 0;
   let selectedTuneCalls = 0;
   let dirtyIndicator = false;
@@ -126,6 +136,11 @@ function createHarness({ readDelay = 0, confirmChoice = "cancel" } = {}) {
       currentDoc = { path: filePath, content: tuneText, dirty: false };
       return { ok: true };
     },
+    normalizeCleanStateBeforeRaw: async (path, text) => {
+      normalizeCalls += 1;
+      assert.equal(path, filePath, "raw enter must normalize the active file");
+      assert.ok(String(text || "").includes("X:2"), "raw enter must normalize against the full file text");
+    },
     ensureSafeToAbandonCurrentDoc: async () => {
       ensureSafeCalls += 1;
       assert.equal(currentDoc.dirty, false, "raw enter must not ask to abandon a phantom dirty document");
@@ -146,6 +161,7 @@ function createHarness({ readDelay = 0, confirmChoice = "cancel" } = {}) {
     get currentDoc() { return currentDoc; },
     get dirtyIndicator() { return dirtyIndicator; },
     get ensureSafeCalls() { return ensureSafeCalls; },
+    get normalizeCalls() { return normalizeCalls; },
     get readCalls() { return readCalls; },
     get selectedTuneCalls() { return selectedTuneCalls; },
     get headerCleanCalls() { return headerCleanCalls; },
@@ -163,6 +179,7 @@ async function testCleanRawRoundTripDoesNotDirtyDocument() {
   await h.feature.enter();
   assert.equal(h.feature.isEnabled(), true, "raw mode should be enabled after enter");
   assert.deepEqual(h.rawButtonState, { active: true, ariaPressed: "true" }, "raw button should expose its active state");
+  assert.equal(h.normalizeCalls, 1, "raw enter should normalize a stale dirty state before the abandon preflight");
   assert.equal(h.currentDoc.dirty, false, "raw enter should keep current document clean");
   assert.equal(h.dirtyIndicator, false, "raw enter should clear dirty indicator");
   assert.equal(h.rawContextCalls, 1, "raw enter should establish full-file context once");

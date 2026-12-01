@@ -210,7 +210,7 @@ run("53-TET prefers target-key spelling and preserves diatonic contour", () => {
   ].join("\n");
   const output = transformTranspose(input, -2, { mode: "tonal", prefer: "flat" });
   assert.match(output, /^K:Gm _1A$/m);
-  assert.match(output, /^"Gm" d3\(3e\/d\/c\/   d6 dG edcd \|$/m);
+  assert.match(output, /^"Gm" d3\(3e\/d\/c\/ {3}d6 dG edcd \|$/m);
   assert.doesNotMatch(output, /\^4d|=d/);
 });
 
@@ -225,7 +225,7 @@ run("53-TET chooses the simpler enharmonic key and omits redundant modifiers", (
   ].join("\n");
   const output = transformTranspose(input, -3, { mode: "tonal", prefer: "flat" });
   assert.match(output, /^K:F#m \^3g$/m);
-  assert.match(output, /^"F#m" c3\(3d\/c\/B\/   c6 cF dcBc \|$/m);
+  assert.match(output, /^"F#m" c3\(3d\/c\/B\/ {3}c6 cF dcBc \|$/m);
   assert.doesNotMatch(output, /(?:^|\s)[_^=][0-9/]*[dDcCbB](?:[0-9/]|\s|$)/m);
 });
 
@@ -408,8 +408,8 @@ run("53-TET bar selector preserves Evic melodic contour across barline", () => {
     prefer: "flat",
     headerText: "%%MIDI temperamentequal 53",
   });
-  assert.match(output, /\| _4g_4a\/_5b\/  ag/);
-  assert.doesNotMatch(output, /\| \^5fg\/a\/  gf/);
+  assert.match(output, /\| _4g_4a\/_5b\/ {2}ag/);
+  assert.doesNotMatch(output, /\| \^5fg\/a\/ {2}gf/);
 });
 
 run("53-TET direct +2 matches two canonical +1 steps", () => {
