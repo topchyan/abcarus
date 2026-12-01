@@ -1,7 +1,6 @@
 const DEFAULT_SOUNDFONT_NAME = "TimGM6mb.sf2";
 const DEFAULT_SOUNDFONT_SOURCE = "abc2svg.sf2";
 const MAX_EXTERNAL_SOUNDFONT_BYTES = 384 * 1024 * 1024;
-const STREAMING_SF2 = new Set();
 
 function withTimeout(promise, ms, label) {
   const timeoutMs = Number(ms) > 0 ? Number(ms) : 0;
@@ -116,7 +115,6 @@ function createSoundfontController({
     const w = windowRef;
     if (!w) throw new Error("window is unavailable.");
     const isPath = name.startsWith("/") || /^[a-zA-Z]:\\/.test(name) || name.startsWith("file://");
-    let sf2Url = "";
     if (isPath) {
       if (api && typeof api.getSoundfontInfo === "function") {
         const info = await withTimeout(
@@ -133,45 +131,24 @@ function createSoundfontController({
           throw error;
         }
       }
-      if (!api || typeof api.getSoundfontStreamUrl !== "function") {
-        throw new Error("preload API missing: window.api.getSoundfontStreamUrl");
-      }
-      sf2Url = await withTimeout(
-        api.getSoundfontStreamUrl(name),
-        15000,
-        "External soundfont registration",
-      );
-      if (!String(sf2Url || "").startsWith("abcarus-sf2://")) {
-        throw new Error("External soundfont URL is invalid.");
-      }
-    } else {
-      sf2Url = new URL(`../../third_party/sf2/${name}`, w.location.href).href;
+    }
+    if (!api || typeof api.getSoundfontStreamUrl !== "function") {
+      throw new Error("preload API missing: window.api.getSoundfontStreamUrl");
+    }
+    // Both bundled and external SoundFonts are served through the abcarus-sf2
+    // protocol; abc2svg streams .sf2 URLs itself. No base64 over the bridge.
+    const sf2Url = await withTimeout(
+      api.getSoundfontStreamUrl(name),
+      15000,
+      isPath ? "External soundfont registration" : "Bundled soundfont registration",
+    );
+    if (!String(sf2Url || "").startsWith("abcarus-sf2://")) {
+      throw new Error("Soundfont URL is invalid.");
     }
     if (generation !== loadGeneration) return false;
     if (!w.abc2svg) w.abc2svg = {};
-    if (isPath || STREAMING_SF2.has(name)) {
-      w.abc2svg.sf2 = null;
-      soundfontSource = sf2Url;
-      soundfontReadyName = name;
-      return true;
-    }
-    if (!api || typeof api.readFileBase64 !== "function") {
-      throw new Error("preload API missing: window.api.readFileBase64");
-    }
-    let b64 = "";
-    try {
-      b64 = await withTimeout(api.readFileBase64(sf2Url), 15000, "Soundfont load");
-    } catch {
-      if (generation !== loadGeneration) return false;
-      w.abc2svg.sf2 = null;
-      soundfontSource = sf2Url;
-      soundfontReadyName = name;
-      return true;
-    }
-    if (generation !== loadGeneration) return false;
-    if (!b64 || !b64.length) throw new Error("SF2 base64 is empty");
-    w.abc2svg.sf2 = b64;
-    soundfontSource = DEFAULT_SOUNDFONT_SOURCE;
+    w.abc2svg.sf2 = null;
+    soundfontSource = sf2Url;
     soundfontReadyName = name;
     return true;
   }
@@ -187,8 +164,7 @@ function createSoundfontController({
     if (
       fallbackForName === desired
       && soundfontReadyName === DEFAULT_SOUNDFONT_NAME
-      && w.abc2svg
-      && w.abc2svg.sf2
+      && soundfontSource
     ) return;
     if (soundfontLoadPromise && soundfontLoadTarget === desired) return soundfontLoadPromise;
 

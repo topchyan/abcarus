@@ -1,3 +1,5 @@
+import { join } from "../../io/path_basics.mjs";
+
 function perfNowMs() {
   try {
     return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
@@ -153,8 +155,8 @@ export function createDiagnosticsController({
     const slug = sanitizeDumpSlug(reason);
     const fileName = `abcarus-auto-${nowCompactStamp()}-${slug}-${seq}.json`;
     const dir = getSuggestedDebugDumpDir();
-    if (!dir || !api || typeof api.mkdirp !== "function" || typeof api.pathJoin !== "function") return;
-    const target = api.pathJoin(dir, fileName);
+    if (!dir || !api || typeof api.mkdirp !== "function") return;
+    const target = join(dir, fileName);
     api.mkdirp(dir).then(() => {
       writeDebugDumpSnapshotToPath(target, { silent: true, reason: `${slug}${extra ? ` ${safeString(String(extra || ""), 2000)}` : ""}` }).catch(() => {});
     }).catch(() => {});

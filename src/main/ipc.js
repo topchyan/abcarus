@@ -495,7 +495,21 @@ function registerIpcHandlers(ctx) {
       getRecentCandidates,
       reportStartupStatus,
       soundfontProtocol,
+      pathGuard,
 	  } = ctx;
+
+  // Renderer paths must stay inside roots the user exposed to the app.
+  // Returns { ok, path } or { ok:false, code, error }.
+  async function guardedPath(filePath) {
+    if (!pathGuard || typeof pathGuard.check !== "function") {
+      return { ok: true, path: String(filePath || "") };
+    }
+    return pathGuard.check(filePath);
+  }
+
+  function denied(guarded) {
+    return { ok: false, error: guarded.error, code: guarded.code };
+  }
 
   function readXdgTemplatesDir() {
     if (process.platform !== "linux") return "";
@@ -939,9 +953,23 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("sf2:stream-url", async (_e, name) => {
     if (!soundfontProtocol || typeof soundfontProtocol.exposeFile !== "function") {
-      throw new Error("External soundfont streaming is unavailable.");
+      throw new Error("Soundfont streaming is unavailable.");
     }
     const raw = String(name || "").trim();
+    // Bundled soundfonts are addressed by bare file name and served from the
+    // packaged third_party/sf2 directory (no renderer filesystem access).
+    if (/^[^\\/]+\.sf2$/i.test(raw)) {
+      const bundledDir = path.join(app.getAppPath(), "third_party", "sf2");
+      let entries = [];
+      try {
+        entries = await fs.promises.readdir(bundledDir);
+      } catch {
+        entries = [];
+      }
+      const match = entries.find((entry) => entry.toLowerCase() === raw.toLowerCase());
+      if (!match) throw new Error("Bundled soundfont was not found.");
+      return soundfontProtocol.exposeFile(path.join(bundledDir, match));
+    }
     const candidate = raw.startsWith("file://") ? fileURLToPath(raw) : raw;
     if (!path.isAbsolute(candidate) || !candidate.toLowerCase().endsWith(".sf2")) {
       throw new Error("Invalid external soundfont path.");
@@ -1386,8 +1414,19 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("chordpro:pdf", async (_event, inputPath, outputPath) => {
     try {
+      const inputGuard = await guardedPath(inputPath);
+      if (!inputGuard.ok) return denied(inputGuard);
+      const outputGuard = await guardedPath(outputPath);
+      if (!outputGuard.ok) return denied(outputGuard);
       const settings = getSettings ? getSettings() : {};
-      await runChordProPdf({ app, fs, path, inputPath, outputPath, settings });
+      await runChordProPdf({
+        app,
+        fs,
+        path,
+        inputPath: inputGuard.path,
+        outputPath: outputGuard.path,
+        settings,
+      });
       await shell.openPath(String(outputPath || ""));
       return { ok: true, path: String(outputPath || "") };
     } catch (e) {
@@ -1444,8 +1483,9 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("file:read", async (_e, filePath) => {
     try {
-      const p = filePath ? String(filePath) : "";
-      if (!p) return { ok: false, error: "Missing file path." };
+      const guarded = await guardedPath(filePath);
+      if (!guarded.ok) return denied(guarded);
+      const p = guarded.path;
       const raw = await fs.promises.readFile(p);
       if (p.toLowerCase().endsWith(".abc")) {
         return { ok: true, data: decodeAbcTextFromBuffer(raw).text };
@@ -1471,8 +1511,9 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("file:write", async (_e, filePath, data, options) => {
     try {
-      const p = filePath ? String(filePath) : "";
-      if (!p) return { ok: false, error: "Missing file path." };
+      const guarded = await guardedPath(filePath);
+      if (!guarded.ok) return denied(guarded);
+      const p = guarded.path;
       const opts = options && typeof options === "object" ? options : {};
       if (Object.prototype.hasOwnProperty.call(opts, "expectedData")) {
         let currentText = "";
@@ -1507,9 +1548,12 @@ function registerIpcHandlers(ctx) {
     }
   });
   ipcMain.handle("file:rename", async (_e, oldPath, newPath) => {
-    const sourcePath = String(oldPath || "");
-    const targetPath = String(newPath || "");
-    if (!sourcePath || !targetPath) return { ok: false, error: "Missing file path." };
+    const sourceGuard = await guardedPath(oldPath);
+    if (!sourceGuard.ok) return denied(sourceGuard);
+    const targetGuard = await guardedPath(newPath);
+    if (!targetGuard.ok) return denied(targetGuard);
+    const sourcePath = sourceGuard.path;
+    const targetPath = targetGuard.path;
     if (sourcePath === targetPath) return { ok: true };
     try {
       await fs.promises.copyFile(sourcePath, targetPath, fs.constants.COPYFILE_EXCL);
@@ -1544,7 +1588,9 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("file:exists", async (_e, filePath) => {
     try {
-      await fs.promises.access(filePath, fs.constants.F_OK);
+      const guarded = await guardedPath(filePath);
+      if (!guarded.ok) return false;
+      await fs.promises.access(guarded.path, fs.constants.F_OK);
       return true;
     } catch {
       return false;
@@ -1552,7 +1598,9 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("file:mkdirp", async (_e, dirPath) => {
     try {
-      await fs.promises.mkdir(String(dirPath || ""), { recursive: true });
+      const guarded = await guardedPath(dirPath);
+      if (!guarded.ok) return denied(guarded);
+      await fs.promises.mkdir(guarded.path, { recursive: true });
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e && e.message ? e.message : String(e) };
@@ -1560,10 +1608,12 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("library:scan", async (event, rootDir, options) => {
     if (!rootDir) return { root: "", files: [] };
+    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
     return scanLibrary(rootDir, event.sender, options || {});
   });
   ipcMain.handle("library:scan-discover", async (event, rootDir, options) => {
     if (!rootDir) return { root: "", files: [] };
+    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
     if (typeof scanLibraryDiscover === "function") {
       return scanLibraryDiscover(rootDir, event.sender, options || {});
     }
@@ -1575,7 +1625,9 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("library:parse-file", async (event, filePath, options) => {
     if (!filePath) return { root: "", files: [] };
-    const res = await parseSingleFile(filePath, event.sender, options);
+    const guarded = await guardedPath(filePath);
+    if (!guarded.ok) return { root: "", files: [], error: guarded.error, code: guarded.code };
+    const res = await parseSingleFile(guarded.path, event.sender, options);
     return res || { root: "", files: [] };
   });
   ipcMain.handle("library:import-bundled-abc", async (event) => {
@@ -1595,6 +1647,7 @@ function registerIpcHandlers(ctx) {
     if (typeof shareLibraryWithMobile !== "function") {
       return { ok: false, error: "Mobile library sharing is unavailable." };
     }
+    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
     return shareLibraryWithMobile(rootDir);
   });
 
@@ -1648,9 +1701,9 @@ function registerIpcHandlers(ctx) {
 
   ipcMain.handle("templates:open-file", async (_event, filePath) => {
     try {
-      const p = String(filePath || "");
-      if (!p) return { ok: false, error: "Missing file path." };
-      const err = await shell.openPath(p);
+      const guarded = await guardedPath(filePath);
+      if (!guarded.ok) return denied(guarded);
+      const err = await shell.openPath(guarded.path);
       if (err) return { ok: false, error: String(err) };
       return { ok: true };
     } catch (e) {
@@ -1739,14 +1792,18 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("recent:add", async (_event, entry) => {
     addRecentTune(entry);
+    if (pathGuard && entry && entry.path) pathGuard.grantSync(String(entry.path));
     return true;
   });
   ipcMain.handle("recent:file", async (_event, entry) => {
     addRecentFile(entry);
+    if (pathGuard && entry && entry.path) pathGuard.grantSync(String(entry.path));
     return true;
   });
   ipcMain.handle("recent:folder", async (_event, entry) => {
     addRecentFolder(entry);
+    const root = entry && typeof entry === "object" ? entry.path : entry;
+    if (pathGuard && root) pathGuard.addRootSync(String(root));
     return true;
   });
   ipcMain.handle("app:quit", async () => {
@@ -1941,7 +1998,22 @@ function registerIpcHandlers(ctx) {
     }
   });
   ipcMain.handle("settings:update", async (_event, patch) => {
-    return updateSettings(patch || {});
+    const result = await updateSettings(patch || {});
+    if (pathGuard && typeof getSettings === "function") {
+      const settings = getSettings() || {};
+      for (const dir of [
+        settings.templatesFolder,
+        settings.mobileLibraryRoot,
+        settings.mobileSetListFolder,
+        settings.chordproRepoPath,
+      ]) {
+        await pathGuard.addRoot(dir);
+      }
+      for (const sf2Path of Array.isArray(settings.soundfontPaths) ? settings.soundfontPaths : []) {
+        await pathGuard.grant(sf2Path);
+      }
+    }
+    return result;
   });
   ipcMain.handle("settings:export", async (event) => {
     try {

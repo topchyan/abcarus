@@ -63,7 +63,14 @@ function createSoundfontProtocol({ protocol, fs, path }) {
     if (!raw || !path.isAbsolute(raw) || !raw.toLowerCase().endsWith(".sf2")) {
       throw new Error("Invalid external soundfont path.");
     }
-    const resolved = await fs.promises.realpath(raw);
+    // Packaged files live inside app.asar, which is not a real path for every
+    // platform's realpath(); the extension/absolute checks above still apply.
+    let resolved = raw;
+    try {
+      resolved = await fs.promises.realpath(raw);
+    } catch {
+      resolved = raw;
+    }
     const stat = await fs.promises.stat(resolved);
     if (!stat.isFile()) throw new Error("Soundfont file was not found.");
 

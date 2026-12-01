@@ -1,8 +1,29 @@
 // preload.js
+// Runs sandboxed: only `electron` may be required. No Node fs/path/url here;
+// file access goes through guarded IPC and the renderer does its own path math.
 const { contextBridge, ipcRenderer } = require("electron");
-const fs = require("fs");
-const path = require("path");
-const { fileURLToPath } = require("url");
+
+// Sandboxed preloads expose a reduced `process`; never fail on its absence.
+function envFlag(name) {
+  try {
+    return Boolean(process && process.env && process.env[name] === "1");
+  } catch {
+    return false;
+  }
+}
+
+function devEnvConfig() {
+  const config = {};
+  try {
+    for (const [key, value] of Object.entries(process.env || {})) {
+      if (!key.startsWith("ABCARUS_DEV_")) continue;
+      config[key] = String(value || "");
+    }
+  } catch {
+    return {};
+  }
+  return config;
+}
 
 let musicXmlBatchRequestId = 0;
 const pendingMusicXmlBatchRequests = new Map();
@@ -27,12 +48,7 @@ function requestMusicXmlBatchExport(payload) {
 contextBridge.exposeInMainWorld("api", {
   // Dev-only startup profiling flag (used by renderer.js). Enable via:
   // `ABCARUS_DEV_STARTUP_PERF=1 npm start`
-  startupPerfEnabled: process.env.ABCARUS_DEV_STARTUP_PERF === "1",
-  readFileBase64: async (fileUrl) => {
-    const p = fileURLToPath(fileUrl);
-    const buf = await fs.promises.readFile(p);
-    return buf.toString("base64");
-  },
+  startupPerfEnabled: envFlag("ABCARUS_DEV_STARTUP_PERF"),
   showOpenFolderDialog: async () => ipcRenderer.invoke("dialog:open-folder"),
   showOpenDialog: async () => ipcRenderer.invoke("dialog:open"),
   showSaveDialog: async (suggestedName, suggestedDir) =>
@@ -146,9 +162,6 @@ contextBridge.exposeInMainWorld("api", {
   cancelQuitRequest: async () => ipcRenderer.invoke("app:cancel-quit"),
   reportStartupStatus: async (text) => ipcRenderer.invoke("app:startup-status", text),
   getRecoveryDir: async () => ipcRenderer.invoke("app:recovery-dir"),
-  pathBasename: (inputPath) => path.basename(String(inputPath || "")),
-  pathDirname: (inputPath) => path.dirname(String(inputPath || "")),
-  pathJoin: (...parts) => path.join(...parts.map((part) => String(part || ""))),
   onMenuAction: (handler) => {
     ipcRenderer.on("menu:action", (_evt, action) => handler(action));
   },
@@ -173,12 +186,5 @@ contextBridge.exposeInMainWorld("api", {
   onMobileSetListsChanged: (handler) => {
     ipcRenderer.on("set-list-sync:changed", (_evt, payload) => handler(payload));
   },
-  getDevConfig: () => {
-    const cfg = {};
-    for (const [k, v] of Object.entries(process.env || {})) {
-      if (!k.startsWith("ABCARUS_DEV_")) continue;
-      cfg[k] = String(v || "");
-    }
-    return cfg;
-  },
+  getDevConfig: () => devEnvConfig(),
 });

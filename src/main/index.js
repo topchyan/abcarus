@@ -7,6 +7,7 @@ const { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, Menu, screen, p
 const { applyMenu } = require("./menu");
 const { registerIpcHandlers } = require("./ipc");
 const { createSoundfontProtocol, registerSoundfontScheme } = require("./soundfontProtocol");
+const { createPathGuard } = require("./path_guard");
 const { createMobileLibraryServer } = require("./mobile_library_server");
 const { createMobileSetListSyncStore } = require("./mobile_set_list_sync_store");
 const { enrichMobileSetListDocuments } = require("./mobile_set_list_enrichment");
@@ -32,6 +33,10 @@ const {
   saveStateDocument,
   splitStateDocument,
 } = require("./state_store");
+
+// Renderer file access is limited to roots the user actually exposed to the
+// app. Populated on startup, on library scans, dialogs, recents and CLI opens.
+const pathGuard = createPathGuard({ fs, path });
 
 registerSoundfontScheme(protocol);
 const soundfontProtocol = createSoundfontProtocol({ protocol, fs, path });
@@ -213,6 +218,7 @@ function queueOrOpenCliInputPath(rawPath) {
     try { resolved = fileURLToPath(resolved); } catch {}
   }
   const abs = path.resolve(resolved);
+  pathGuard.grantSync(abs);
   pendingCliOpenFile = abs;
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   try {
@@ -255,6 +261,41 @@ app.on("second-instance", (_event, argv) => {
     try { mainWindow.focus(); } catch {}
   }
 });
+
+
+async function primePathGuard() {
+  const roots = [
+    app.getPath("userData"),
+    app.getPath("temp"),
+    app.getAppPath(),
+    process.resourcesPath,
+  ];
+  for (const root of roots) await pathGuard.addRoot(root);
+
+  const settings = appState.settings || {};
+  for (const dir of [
+    settings.templatesFolder,
+    settings.mobileLibraryRoot,
+    settings.mobileSetListFolder,
+    settings.chordproRepoPath,
+  ]) {
+    await pathGuard.addRoot(dir);
+  }
+  for (const sf2Path of Array.isArray(settings.soundfontPaths) ? settings.soundfontPaths : []) {
+    await pathGuard.grant(sf2Path);
+  }
+  for (const root of Object.keys(settings.libraryUiStateByRoot || {})) {
+    await pathGuard.addRoot(root);
+  }
+  for (const entry of [...(appState.recentFiles || []), ...(appState.recentTunes || [])]) {
+    const value = entry && typeof entry === "object" ? entry.path : entry;
+    if (value) pathGuard.grantSync(String(value));
+  }
+  for (const entry of appState.recentFolders || []) {
+    const value = entry && typeof entry === "object" ? entry.path : entry;
+    if (value) pathGuard.addRootSync(String(value));
+  }
+}
 
 async function resetFactoryStateOnDisk() {
   try {
@@ -1105,6 +1146,7 @@ function showOpenDialog(senderOrEvent) {
   }).then((result) => {
     if (!result || result.canceled || !result.filePaths || !result.filePaths.length) return null;
     const selected = result.filePaths[0];
+    pathGuard.grantSync(selected);
     rememberDialogSelection(selected, { dialogId: "openFile", filterIndex: getDialogOriginalFilterIndex(filters, result.filterIndex) });
     return selected;
   });
@@ -1123,6 +1165,7 @@ function showOpenFolderDialog(senderOrEvent) {
   }).then((result) => {
     if (!result || result.canceled || !result.filePaths || !result.filePaths.length) return null;
     const selected = result.filePaths[0];
+    pathGuard.grantSync(selected, { directory: true });
     appState.lastFolder = selected;
     rememberDialogSelection(selected, { isDirectory: true, dialogId: "openFolder" });
     return selected;
@@ -1178,6 +1221,7 @@ function showSaveDialog(suggestedName, suggestedDir, senderOrEvent) {
     filters: orderedFilters,
   }).then((result) => {
     if (!result || result.canceled) return null;
+    if (result.filePath) pathGuard.grantSync(result.filePath);
     const filePath = result.filePath || null;
     if (filePath) rememberDialogSelection(filePath, { dialogId: "saveFile", filterIndex: getDialogOriginalFilterIndex(orderedFilters, result.filterIndex) });
     return filePath;
@@ -2928,7 +2972,7 @@ async function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false, // IMPORTANT: otherwise preload has no fs
+      sandbox: true, // preload must stay Node-free; file access goes through IPC
       preload: path.join(__dirname, "..", "preload.js"),
     },
   });
@@ -4830,6 +4874,8 @@ app.whenReady().then(async () => {
   updateSplashStatus("Loading settings…");
   await loadState();
   logStartupPerf("loadState() done");
+  await primePathGuard();
+  logStartupPerf("primePathGuard() done");
   if (process.platform === "linux" && appState.settings && appState.settings.usePortalFileDialogs) {
     process.env.GTK_USE_PORTAL = "1";
   }
@@ -4955,4 +5001,5 @@ registerIpcHandlers({
     updateSplashStatus(text);
   },
   soundfontProtocol,
+  pathGuard,
 });

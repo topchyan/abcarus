@@ -1,3 +1,4 @@
+import { dirname, join } from "../io/path_basics.mjs";
 import { buildDefaultDrumVelocityMap } from "../drums.js";
 import { openAbcHelperAtCursor } from "./abc_helpers_controller.js";
 import { parseDecorationCatalogEnrichment } from "./abc_helpers_model.js";
@@ -21,17 +22,17 @@ export function createAbcHelpersFeature({
     decorationCatalogEnrichmentTried = true;
 
     try {
-      if (!api || typeof api.pathJoin !== "function" || typeof api.pathDirname !== "function") return null;
+      if (!api) return null;
       const href = String(windowRef && windowRef.location && windowRef.location.href
         ? windowRef.location.href
         : "");
       if (!href.startsWith("file://")) return null;
       const rendererPath = decodeURIComponent(new URL(href).pathname || "");
       if (!rendererPath.includes("/src/renderer/")) return null;
-      const rendererDir = api.pathDirname(rendererPath);
-      const srcDir = api.pathDirname(rendererDir);
-      const rootDir = api.pathDirname(srcDir);
-      const jsonPath = api.pathJoin(
+      const rendererDir = dirname(rendererPath);
+      const srcDir = dirname(rendererDir);
+      const rootDir = dirname(srcDir);
+      const jsonPath = join(
         rootDir,
         "kitchen",
         "derived",

@@ -1,3 +1,13 @@
+// Local, dependency-free join: this module is also loaded standalone by the
+// save-flow harness through a data: URL, where relative imports cannot resolve.
+function joinPath(dir, fileName) {
+  const base = String(dir || "");
+  if (!base) return String(fileName || "");
+  if (base.endsWith("/") || base.endsWith("\\")) return `${base}${fileName}`;
+  const separator = base.includes("\\") && !base.includes("/") ? "\\" : "/";
+  return `${base}${separator}${fileName}`;
+}
+
 export function createSaveFlowController({
   api = null,
   SAVE_INTENT = {},
@@ -85,7 +95,7 @@ export function createSaveFlowController({
   }
 
   async function saveEmergencyCopy(filePath, text) {
-    if (!api || typeof api.getRecoveryDir !== "function" || typeof api.pathJoin !== "function") return "";
+    if (!api || typeof api.getRecoveryDir !== "function") return "";
     try {
       const dir = String(await api.getRecoveryDir() || "");
       if (!dir || typeof api.mkdirp !== "function") return "";
@@ -95,7 +105,7 @@ export function createSaveFlowController({
       const extension = extensionMatch ? extensionMatch[1] : ".abc";
       const stem = (extensionMatch ? safeBase.slice(0, -extension.length) : safeBase) || "untitled";
       const stamp = new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 17);
-      const target = api.pathJoin(dir, `${stem}.recovery-${stamp}${extension}`);
+      const target = joinPath(dir, `${stem}.recovery-${stamp}${extension}`);
       const made = await api.mkdirp(dir);
       if (!made || made.ok === false) return "";
       const result = await writeFile(target, text);

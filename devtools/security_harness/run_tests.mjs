@@ -147,6 +147,54 @@ const ipcSource = await readFile("src/main/ipc.js", "utf8");
 assert.match(ipcSource, /ipcMain\.handle\("shell:open-external"/);
 assert.match(ipcSource, /const target = normalizeAllowedExternalUrl\(url\)/);
 
+// P0: the renderer must not own filesystem access. Path traversal is stopped in
+// main by the path guard, and preload is sandbox-compatible (no Node built-ins).
+const preloadSource = await readFile("src/preload.js", "utf8");
+assert.doesNotMatch(preloadSource, /require\("fs"\)/, "preload must not require fs");
+assert.doesNotMatch(preloadSource, /require\("path"\)/, "preload must not require path");
+assert.doesNotMatch(preloadSource, /require\("url"\)/, "preload must not require url");
+assert.doesNotMatch(preloadSource, /readFileBase64/, "preload must not expose raw file reads");
+
+assert.match(mainSource, /sandbox:\s*true/, "main window must be sandboxed");
+assert.match(mainSource, /createPathGuard\(/, "main must create the path guard");
+assert.match(mainSource, /await primePathGuard\(\)/, "main must prime guard roots from settings");
+
+for (const channel of [
+  "file:read",
+  "file:write",
+  "file:rename",
+  "file:exists",
+  "file:mkdirp",
+  "library:parse-file",
+  "templates:open-file",
+  "chordpro:pdf",
+]) {
+  const handlerStart = ipcSource.indexOf(`ipcMain.handle("${channel}"`);
+  assert.ok(handlerStart >= 0, `${channel} handler is missing`);
+  const nextHandler = ipcSource.indexOf('ipcMain.handle("', handlerStart + 1);
+  const handlerSlice = ipcSource.slice(
+    handlerStart,
+    nextHandler === -1 ? undefined : nextHandler,
+  );
+  const guardIndex = handlerSlice.indexOf("guardedPath(");
+  assert.ok(guardIndex >= 0, `${channel} must validate the path`);
+  const firstFsIndex = handlerSlice.indexOf("fs.promises.");
+  const firstShellIndex = handlerSlice.indexOf("shell.openPath(");
+  const firstIoIndex = firstFsIndex === -1
+    ? firstShellIndex
+    : firstShellIndex === -1
+      ? firstFsIndex
+      : Math.min(firstFsIndex, firstShellIndex);
+  if (firstIoIndex !== -1) {
+    assert.ok(
+      guardIndex < firstIoIndex,
+      `${channel} must validate the path before touching the filesystem`,
+    );
+  }
+}
+assert.match(ipcSource, /^\s{2,}pathGuard,\s*$/m, "ipc must receive the path guard");
+
+
 const rendererHtml = await readFile("src/renderer/index.html", "utf8");
 assert.match(rendererHtml, /script-src\s+'self'/);
 assert.doesNotMatch(rendererHtml, /unsafe-eval/);

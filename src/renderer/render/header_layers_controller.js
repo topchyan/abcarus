@@ -1,3 +1,4 @@
+import { dirname, join } from "../io/path_basics.mjs";
 import {
   buildHeaderPrefixFromLayers,
   buildHeaderPrefixWithLayerSpansFromLayers,
@@ -77,8 +78,8 @@ function createHeaderLayersController({
       return `../../assets/fonts/notation/${encodeURIComponent(String(fileName || "")).replace(/%2F/gi, "")}`;
     }
     if (!fontDirs || !fontDirs.userDir) return "";
-    const joined = api && typeof api.pathJoin === "function"
-      ? api.pathJoin(fontDirs.userDir, fileName)
+    const joined = api
+      ? join(fontDirs.userDir, fileName)
       : `${fontDirs.userDir}/${fileName}`;
     return filePathToFileUrl(joined);
   }
@@ -159,13 +160,9 @@ function createHeaderLayersController({
     }
     let localPath = "";
     const activeFilePath = String(getActiveFilePath() || "");
-    if (activeFilePath && api && typeof api.pathDirname === "function") {
-      const dir = api.pathDirname(activeFilePath);
-      if (api.pathJoin) {
-        localPath = api.pathJoin(dir, "local_settings.abc");
-      } else if (dir) {
-        localPath = dir.endsWith("/") || dir.endsWith("\\") ? `${dir}local_settings.abc` : `${dir}/local_settings.abc`;
-      }
+    if (activeFilePath && api) {
+      const dir = dirname(activeFilePath);
+      localPath = join(dir, "local_settings.abc");
     }
     const [globalText, localText, userText] = await Promise.all([
       loadHeaderLayer(globalPath),

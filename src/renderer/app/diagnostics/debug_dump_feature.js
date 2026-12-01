@@ -1,3 +1,4 @@
+import { dirname, join } from "../../io/path_basics.mjs";
 import {
   buildDebugDumpSnapshot,
   safeJsonStringify,
@@ -87,13 +88,13 @@ function createDebugDumpFeature(host = {}) {
     try {
       const win = h.windowRef || (typeof window !== "undefined" ? window : null);
       const href = String(win && win.location && win.location.href ? win.location.href : "");
-      if (href.startsWith("file://") && api && typeof api.pathDirname === "function" && typeof api.pathJoin === "function") {
+      if (href.startsWith("file://") && api) {
         const p = decodeURIComponent(new URL(href).pathname || "");
         if (p.includes("/src/renderer/")) {
-          const rendererDir = api.pathDirname(p);
-          const srcDir = api.pathDirname(rendererDir);
-          const rootDir = api.pathDirname(srcDir);
-          return api.pathJoin(rootDir, "kitchen", "debug_dumps");
+          const rendererDir = dirname(p);
+          const srcDir = dirname(rendererDir);
+          const rootDir = dirname(srcDir);
+          return join(rootDir, "kitchen", "debug_dumps");
         }
       }
     } catch {}

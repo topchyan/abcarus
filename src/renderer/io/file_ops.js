@@ -1,3 +1,5 @@
+import { basename, dirname } from "./path_basics.mjs";
+
 export async function mkdirp(dirPath) {
   if (!window.api || typeof window.api.mkdirp !== "function") return { ok: false, error: "API missing" };
   return window.api.mkdirp(dirPath);
@@ -24,15 +26,9 @@ export async function fileExists(filePath) {
 }
 
 export function safeBasename(filePath) {
-  if (window.api && typeof window.api.pathBasename === "function") {
-    return window.api.pathBasename(filePath);
-  }
-  return String(filePath || "").split("/").pop() || "";
+  return basename(filePath);
 }
 
 export function safeDirname(filePath) {
-  if (window.api && typeof window.api.pathDirname === "function") {
-    return window.api.pathDirname(filePath);
-  }
-  return String(filePath || "").split("/").slice(0, -1).join("/");
+  return dirname(filePath);
 }

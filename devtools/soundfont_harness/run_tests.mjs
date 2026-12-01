@@ -95,11 +95,10 @@ const oversizedController = createSoundfontController({
   windowRef: oversizedWindow,
   api: {
     getSoundfontInfo: async () => ({ name: "oversized.sf2", size: 489303960 }),
-    getSoundfontStreamUrl: async () => {
-      oversizedStreamRequests += 1;
-      return "abcarus-sf2://local/oversized.sf2";
+    getSoundfontStreamUrl: async (name) => {
+      if (name === "/tmp/oversized.sf2") oversizedStreamRequests += 1;
+      return "abcarus-sf2://local/bundled.sf2";
     },
-    readFileBase64: async () => "YnVuZGxlZA==",
   },
   actions: {
     showToast: (message) => oversizedNotices.push(message),
@@ -109,16 +108,17 @@ oversizedController.setFromSettings({ soundfontName: "/tmp/oversized.sf2" });
 await oversizedController.ensureLoaded();
 assert.equal(oversizedStreamRequests, 0, "oversized SF2 must be rejected before abc2svg receives it");
 assert.equal(oversizedController.getReadyName(), "TimGM6mb.sf2");
-assert.equal(oversizedController.getSource(), "abc2svg.sf2");
+assert.equal(oversizedController.getSource(), "abcarus-sf2://local/bundled.sf2");
+assert.equal(oversizedWindow.abc2svg.sf2, null);
 assert.match(oversizedController.getLastLoadError().message, /384 MiB safe loading limit/);
 assert.equal(oversizedNotices.length, 1);
 assert.match(oversizedNotices[0], /Using TimGM6mb\.sf2/);
 await oversizedController.ensureLoaded();
 assert.equal(oversizedNotices.length, 1, "fallback notice must not repeat on every playback attempt");
 
-let releaseBundledRead;
-const bundledRead = new Promise((resolve) => {
-  releaseBundledRead = resolve;
+let releaseBundledUrl;
+const bundledUrl = new Promise((resolve) => {
+  releaseBundledUrl = resolve;
 });
 const raceWindow = {
   location: { href: "file:///app/src/renderer/index.html" },
@@ -127,15 +127,17 @@ const raceWindow = {
 const raceController = createSoundfontController({
   windowRef: raceWindow,
   api: {
-    readFileBase64: async () => bundledRead,
-    getSoundfontStreamUrl: async () => "abcarus-sf2://local/current.sf2",
+    getSoundfontStreamUrl: async (name) => {
+      if (name === "TimGM6mb.sf2") return bundledUrl;
+      return "abcarus-sf2://local/current.sf2";
+    },
   },
 });
 const staleLoad = raceController.ensureLoaded();
 raceController.setFromSettings({ soundfontName: "/tmp/current.sf2" });
 raceController.resetCache();
 const currentLoad = raceController.ensureLoaded();
-releaseBundledRead("c3RhbGU=");
+releaseBundledUrl("abcarus-sf2://local/bundled.sf2");
 await Promise.all([staleLoad, currentLoad]);
 assert.equal(raceController.getReadyName(), "/tmp/current.sf2");
 assert.equal(raceController.getSource(), "abcarus-sf2://local/current.sf2");
