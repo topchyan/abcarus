@@ -43,6 +43,7 @@
     "test:toast": "node devtools/toast_harness/run_tests.mjs",
     "test:playback-cache": "node devtools/playback_cache_harness/run_tests.mjs",
     "test:score-highlight": "node devtools/score_highlight_harness/run_tests.mjs",
+    "test:score-index": "node devtools/score_index_harness/run_tests.mjs",
     "test:editor-commands": "node devtools/editor_commands_harness/run_tests.mjs",
     "test:editor-runtime": "node devtools/editor_runtime_harness/run_tests.mjs",
     "test:transpose": "node devtools/transpose_harness/run_tests.js",

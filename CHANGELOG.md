@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Set List sync channel no longer writes wherever the renderer asks: `set-list-sync:publish` validates the target through the path guard (a crafted renderer could previously create files outside the folders ABCarus may use), and `set-list-sync:list` grants the Set Lists it reports so they can still be opened.
 
 ### Changed
+- Navigation ("Go to Measure", focus measure numbers) no longer parses the document a second time: the render parse publishes a shared measure index, so one document is parsed once for rendering and reused for navigation.
 - Following playback no longer rescans every note and bar of the score on each playhead update: the focus highlight now uses a per-render geometry index (binary searches instead of whole-SVG queries), and the follow bar lookup no longer walks the full bar list on every cursor move.
 - Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.

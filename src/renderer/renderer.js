@@ -168,6 +168,7 @@ import { createFileOperationGuard } from "./app/document/file_operation_guard.js
 import { createSettingsDomain } from "./app/ui/settings_domain.js";
 import { createSettingsSnapshotStore } from "./app/ui/settings_snapshot_store.js";
 import { createMeasureNavigationController } from "./app/navigation/measure_navigation_controller.js";
+import { createScoreIndex } from "./render/score_index.js";
 import { createDocumentLifecycleController } from "./app/document/document_lifecycle_controller.js";
 import { createSaveFlowController } from "./app/document/save_flow_controller.js";
 import { resolveTuneEntry } from "./app/document/tune_entry_resolver.js";
@@ -2067,11 +2068,13 @@ const disclaimerController = createDisclaimerController({
 });
 disclaimerController.wire();
 const goToMeasureModalController = createGoToMeasureModalController();
+const scoreIndex = createScoreIndex();
 const measureNavigationController = createMeasureNavigationController({
   getEditorView: editorRuntime.getView,
   getEditorText: getEditorValue,
   getRenderPayload,
   getAbcCtor,
+  scoreIndex,
   neutralizeMidiDrumDirectives: neutralizeMidiDrumDirectivesForPlayback,
   mapEditorOffsetToRenderIdx,
   mapRenderIdxToEditorOffset,
@@ -3858,6 +3861,7 @@ renderRuntime.initializePipeline({
   ensureAbc2svgLoader,
   ensureAbc2svgModules,
   getAbcCtor,
+  scoreIndex,
   clearNoteSelection,
   invalidateNoteHighlightIndexCache,
   clearErrors,
