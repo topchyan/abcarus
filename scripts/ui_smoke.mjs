@@ -89,14 +89,33 @@ function findWindowManager() {
 }
 
 const visible = args.has("--visible");
-const xvfbAvailable = !visible && hasCommand("xvfb-run");
+const noXvfb = process.env.ABCARUS_UI_SMOKE_NO_XVFB === "1";
+const xvfbAvailable = !visible && !noXvfb && hasCommand("xvfb-run");
 const windowManager = xvfbAvailable ? findWindowManager() : "";
 const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`;
+
+// Start the WM, wait until it owns the root window, and only then start Electron:
+// a `maximize()` that arrives before the WM is ready is silently lost and the
+// layout checks then measure an unmaximized window.
+const waitForWindowManager = `
+if command -v xprop >/dev/null 2>&1; then
+  for i in $(seq 1 50); do
+    xprop -root _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1 && break
+    sleep 0.1
+  done
+else
+  sleep 2
+fi
+`;
 
 let command = electronBinary;
 let commandArgs = ["."];
 if (xvfbAvailable && windowManager) {
-  const inner = `${shellQuote(windowManager)} & exec ${shellQuote(electronBinary)} .`;
+  // On the virtual display the window is invisible anyway, and it must behave
+  // like a normal (shown, maximized) window: a window parked off-screen and shown
+  // inactive is not painted reliably by a real window manager.
+  env.ABCARUS_DEV_UI_SMOKE_VISIBLE = "1";
+  const inner = `${shellQuote(windowManager)} >/dev/null 2>&1 &\n${waitForWindowManager}\nexec ${shellQuote(electronBinary)} .`;
   command = "xvfb-run";
   commandArgs = ["-a", "--server-args=-screen 0 1440x900x24", "sh", "-c", inner];
   console.log(`[ui-smoke] running off-screen on xvfb (${windowManager}); pass --visible to watch`);
