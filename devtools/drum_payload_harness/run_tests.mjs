@@ -34,7 +34,7 @@ function createAbc2svgSandbox() {
     console,
     setTimeout,
     clearTimeout,
-    navigator: {},
+    navigator: { userAgent: "" },
     alert() {},
     prompt() { return null; },
     sessionStorage: { getItem() {}, setItem() {}, removeItem() {} },

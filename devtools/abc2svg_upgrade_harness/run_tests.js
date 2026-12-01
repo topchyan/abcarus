@@ -5,21 +5,23 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.resolve(__dirname, "../..");
+// Defaults to the vendored runtime so the gate can run in CI without setup.
+// Pass ABC2SVG_CANDIDATE_DIR to validate an unpatched candidate build instead.
 const candidateDir = process.env.ABC2SVG_CANDIDATE_DIR
   ? path.resolve(process.env.ABC2SVG_CANDIDATE_DIR)
-  : null;
+  : path.join(root, "third_party", "abc2svg");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
 function loadSandbox() {
-  assert(candidateDir, "Set ABC2SVG_CANDIDATE_DIR to the built abc2svg candidate directory");
+  assert(candidateDir, "abc2svg candidate directory is unavailable");
   const sandbox = {
     console,
     setTimeout,
     clearTimeout,
-    navigator: {},
+    navigator: { userAgent: "" },
     alert() {},
     prompt() { return null; },
     sessionStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
@@ -186,10 +188,12 @@ function main() {
   assert(clefs.errors.length === 0, `valid clef forms reported errors: ${clefs.errors.join("; ")}`);
 
   const sndSource = fs.readFileSync(path.join(candidateDir, "snd-1.js"), "utf8");
-  assert(
-    sndSource.includes("linearRampToValueAtTime(0,t+d+parm.release)"),
-    "SoundFont release does not ramp to silent gain"
-  );
+  // The release ramp must reach silence: either upstream's expression, or the
+  // patch-0003 form that scales it by conf.release (ABCarus "Note fade").
+  const releaseRampsToSilence =
+    sndSource.includes("linearRampToValueAtTime(0,t+d+parm.release)") ||
+    sndSource.includes("linearRampToValueAtTime(0,t+d+Math.max(.01,parm.release");
+  assert(releaseRampsToSilence, "SoundFont release does not ramp to silent gain");
   assert(
     !sndSource.includes("sort((a,b)=>{(a.generator.velRange?.lo||0)"),
     "SoundFont velocity-layer comparator has a block body without a return value"

@@ -38,7 +38,7 @@ const sandbox = {
   console,
   setTimeout,
   clearTimeout,
-  navigator: {},
+  navigator: { userAgent: "" },
   alert() {},
   prompt() {},
   sessionStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
