@@ -24,10 +24,37 @@ release-blocking defects while an upstream correction is pending.
    the manifest records its immutable SHA256 even if the upstream download URL
    later points to a newer release.
 2. Run the abc2svg candidate gates and SoundFont A/B checks.
+
+   ```sh
+   npm run test:abc2svg-upgrade     # validates the vendored runtime by default
+   ABC2SVG_CANDIDATE_DIR=<built-candidate> npm run test:abc2svg-upgrade
+   ```
+
+2b. Tip builds (fixes that landed after the last release). Upstream ships built
+   dist only in release archives, so a tip candidate is built from source and
+   repacked into the release layout before it can be pinned:
+
+   ```sh
+   npm run abc2svg:fetch-tip
+   mkdir -p third_party/_upd/.cand && unzip -q third_party/_upd/<tip>.zip -d third_party/_upd/.cand
+   (cd third_party/_upd/.cand/<tip-root> && bash ./build)
+   npm run abc2svg:tip-pin -- \
+     --built third_party/_upd/.cand/<tip-root> \
+     --source-zip third_party/_upd/<tip>.zip \
+     --out third_party/_upd/abc2svg-tip-dist-<date>.zip \
+     --root-name abc2svg-<version>-tip-<date> --write
+   npm run abc2svg:runtime:apply -- --archive third_party/_upd/abc2svg-tip-dist-<date>.zip
+   ```
+
+   The script keeps the managed file set unchanged, drops patches whose exact
+   target no longer exists upstream, rebases the remaining recipe hashes, and
+   records `distribution: "tip-build"` plus the source zip URL/SHA256 in the
+   manifest. Everything else (apply, verify, mobile sync, tests) stays identical.
 3. Update `config/abc2svg-runtime.json` with the candidate release, archive,
-   and unpatched artifact hashes.
+   and unpatched artifact hashes (`abc2svg:tip-pin --write` does this for tip
+   builds).
 4. Remove patches already present upstream. Rebase any remaining recipes on
-   the new exact input hashes.
+   the new exact input hashes (`abc2svg:tip-pin --write` does this too).
 5. Apply the candidate:
 
    ```sh
@@ -39,6 +66,14 @@ release-blocking defects while an upstream correction is pending.
 7. In `abcarus-mobile`, run `tool/sync_abc2svg.sh` and its Flutter tests. The
    mobile script rejects runtime files whose hashes differ from the desktop
    manifest.
+
+## Version identity
+
+`third_party/abc2svg/version.txt` is a build input, not part of the managed
+runtime, and is not authoritative. The identity users see (About, diagnostics,
+`runtime-manifest.json`) comes from `abc2svg-1.js` (`abc2svg.version` /
+`abc2svg.vdate`). Do not hand-edit either file; they change only through the
+procedure above.
 
 ## Upstream Preservation
 

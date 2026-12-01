@@ -3,34 +3,31 @@
   "upstream": {
     "project": "abc2svg",
     "version": "v1.23.7",
-    "date": "2026-11-08",
+    "date": "2026-11-30",
     "checkIn": "e035e7f60c152376e24975fe427f8f4ec132393f",
-    "archiveUrl": "https://moinejf.pages-perso.free.fr/abc2svg.zip",
-    "archiveSha256": "1175a7e7c1853949b991dd7d072e4614bd4c0e0da4e02f6fea71dc89b9df262b"
+    "archiveUrl": "third_party/_upd/abc2svg-tip-dist-20261130.zip",
+    "archiveSha256": "509c858efc13a9a25433dca959f9dcc789641d65a2e75e613a6f2495b1bd256d",
+    "distribution": "tip-build",
+    "sourceZipUrl": "https://chiselapp.com/user/moinejf/repository/abc2svg/zip/abc2svg-tip.zip?uuid=tip",
+    "sourceZipSha256": "7633d6f3898a60095e2173f51c5b42dae8e987705c93cbe372153a345a373c5f",
+    "sourceVdate": "2026-11-30"
   },
-  "filesLockSha256": "debb3a85bae2e90f45f3ecff7b4b43f70404c5e2f1232aab11c78daa06a608b9",
+  "filesLockSha256": "0cdf17f4e8146ec3cf3c488a57eef50f1bac6b5d499bc746bb889406e7fce126",
   "artifacts": {
     "abc2svg-1.js": {
-      "upstreamSha256": "68c65474beddbe240daabfc66f3491cd15c9ec60385f53cb4bfffd788a72989f",
-      "sha256": "68c65474beddbe240daabfc66f3491cd15c9ec60385f53cb4bfffd788a72989f"
+      "upstreamSha256": "dc7202f0479628b1e4dd8e5eef37386139d3e8f76d177d95af9416d20cfb3fe4",
+      "sha256": "dc7202f0479628b1e4dd8e5eef37386139d3e8f76d177d95af9416d20cfb3fe4"
     },
     "MIDI-1.js": {
-      "upstreamSha256": "e53ca1bc981fef7286fa274031c2a8468d765e93022014f01beb7d2041d08e37",
-      "sha256": "e53ca1bc981fef7286fa274031c2a8468d765e93022014f01beb7d2041d08e37"
+      "upstreamSha256": "d08a3620fd7f0eece977f18ae04461974c2080071278dab0df4bdceec0234b23",
+      "sha256": "d08a3620fd7f0eece977f18ae04461974c2080071278dab0df4bdceec0234b23"
     },
     "snd-1.js": {
-      "upstreamSha256": "ce078319f36bee040cabad8777e99798a4b75a37c50849a76dfda1e49aa2e2ca",
-      "sha256": "74cd26d599144e0e588b775569057788f973fcc60c306339adbf6b0ce5893d67"
+      "upstreamSha256": "dcf522258fe5c1cac68771acd9ecd2c41a780d2727bf7ac027f29b70b7eb8cab",
+      "sha256": "b03e161502e469396e99d1f940471c330a7991eafd6b3406222a3c733f960405"
     }
   },
   "patches": [
-    {
-      "id": "0001-sf2-velocity-sort-return",
-      "recipe": "patches/abc2svg/0001-sf2-velocity-sort-return.json",
-      "sourcePatch": "patches/abc2svg/0001-sf2-velocity-sort-return.patch",
-      "upstreamTicket": "https://chiselapp.com/user/moinejf/repository/abc2svg/tktview/e10d681c675827c2effa16cf1c4db5ef1ba9bf38",
-      "removeWhen": "Remove after an upstream release returns the velocity comparator result and the unpatched runtime passes the SoundFont gate."
-    },
     {
       "id": "0002-sf2-envelope-noteoff",
       "recipe": "patches/abc2svg/0002-sf2-envelope-noteoff.json",

@@ -1,14 +1,3 @@
-// abc2svg - ABC to SVG translator
-// @source: https://chiselapp.com/user/moinejf/repository/abc2svg
-// Copyright (C) 2014-2026 Jean-François Moine - LGPL3+
-// snd-1.js - file to include in html pages with abc2svg-1.js for playing
-// sndgen.js - sound generation
-// sndaud.js - audio output using HTML5 audio
-/*! JavaScript SoundFont 2 Parser. Copyright 2013-2015 imaya/GREE Inc and Colin Clark. Licensed under the MIT License. */
-// sndmid.js - audio output using HTML5 MIDI
-// follow-1.js - file included in snd-1.js
-// chord.js - generation of accompaniment
-// drum.js - generation of drum sequences
 
 function AbcPlay(i_conf){var conf=i_conf,init={},audio=ToAudio(),audio5,midi5,current,abcplay={clear:audio.clear,add:audio.add,set_sfu:function(v){if(v==undefined)
 return conf.sfu
@@ -1306,7 +1295,7 @@ bld_rhy(cfmt.chord.rhy||meterhy(s.p_v.meter))
 ti=0
 while(1){if(gchon){while(s.time>nextim&&ti<rhy.length){insch(s,nextim)
 nextim+=rhy[0]=='+'?100000:dt}
-if(s.bar_type=="|"&&rhy[0]!='+'&&nextim!=s.time){nextim=s.time
+if(s.bar_num&&rhy[0]!='+'&&nextim!=s.time&&ti>rhy.len-rhy.len/gchnb){nextim=s.time
 ti=0}}
 if(gchon&&s.a_gch){for(i=0;i<s.a_gch.length;i++){if(s.a_gch[i].type!='g')
 continue
@@ -1314,8 +1303,7 @@ gench(s,i)
 if(rhy[0]=='+'&&chmid.length)
 nextim=s.time
 break}}
-if(!s.dur){if(s.bar_num){if(gchnb==1||!((s.bar_num-1)%gchnb))
-ti=0}else if(s.wmeasure){md=s.wmeasure
+if(!s.dur){if(s.bar_num&&ti>=rhy.length){ti=0}else if(s.wmeasure){md=s.wmeasure
 if(rhy[0]!='+')
 bld_rhy(meterhy(s))}else if(s.subtype=="midigch"){if(gchon&&s.rhy)
 bld_rhy(s.rhy)

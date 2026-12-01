@@ -1,21 +1,6 @@
 // abc2svg - ABC to SVG translator
 // @source: https://chiselapp.com/user/moinejf/repository/abc2svg
 // Copyright (C) 2014-2026 Jean-François Moine - LGPL3+
-// abc2svg - abc2svg.js
-// abc2svg - deco.js - decorations
-// abc2svg - draw.js - draw functions
-// abc2svg music font
-// abc2svg - format.js - formatting functions
-// abc2svg - front.js - ABC parsing front-end
-// abc2svg - music.js - music generation
-// abc2svg - parse.js - ABC parse
-// abc2svg - subs.js - text output
-// abc2svg - svg.js - svg functions
-// abc2svg - tune.js - tune generation
-// abc2svg - lyrics.js - lyrics
-// abc2svg - gchord.js - chord symbols
-// abc2svg - tail.js
-// abc2svg - modules.js - module handling
 
 if(typeof abc2svg=="undefined")
 var abc2svg={};abc2svg.C={BLEN:1536,BAR:0,CLEF:1,CUSTOS:2,SM:3,GRACE:4,KEY:5,METER:6,MREST:7,NOTE:8,PART:9,REST:10,SPACE:11,STAVES:12,STBRK:13,TEMPO:14,BLOCK:16,REMARK:17,FULL:0,EMPTY:1,OVAL:2,OVALBARS:3,SQUARE:4,SL_ABOVE:0x01,SL_BELOW:0x02,SL_AUTO:0x03,SL_HIDDEN:0x04,SL_DOTTED:0x08,SL_ALI_MSK:0x70,SL_ALIGN:0x10,SL_CENTER:0x20,SL_CLOSE:0x40};abc2svg.sym_name=['bar','clef','custos','smark','grace','key','meter','Zrest','note','part','rest','yspace','staves','Break','tempo','','block','remark']
@@ -1735,7 +1720,7 @@ return-1
 dir=slur_multi(k1,k2)
 if(dir)
 return dir
-for(s=k1;;s=s.next){if(s.type==C.NOTE){if(!s.stemless){if(s.stem<0)
+for(s=k1;s;s=s.next){if(s.type==C.NOTE){if(!s.stemless){if(s.stem<0)
 return 1
 some_upstem=true}
 if(s.notes[0].pit<22)
@@ -3241,6 +3226,8 @@ D "Discography: "\n\
 N "Notes: "\n\
 Z "Transcription: "\n\
 H "History: "',infospace:0,keywarn:true,leftmargin:1.4*CM,lineskipfac:1.1,linewarn:true,maxshrink:.65,maxstaffsep:2000,maxsysstaffsep:2000,measrepnb:1,measurefont:{name:txt_ff,style:"italic",size:10},measurenb:-1,hyphens:[0,0],musicfont:{name:"music",src:musicfont,size:24},musicspace:6,partsfont:{name:txt_ff,size:15},parskipfac:.4,partsspace:8,pagewidth:21*CM,"propagate-accidentals":"o",printmargin:0,rightmargin:1.4*CM,rbmax:4,rbmin:2,repeatfont:{name:txt_ff,size:9},scale:1,slurheight:1.0,spatab:new Float32Array([10.2,13.3,17.3,22.48,29.2,38,49.4,64.2,83.5,108.5]),staffsep:46,stemheight:21,stretchlast:.25,stretchstaff:true,subtitlefont:{name:txt_ff,size:16},subtitlespace:3,sysstaffsep:34,systnames:-1,systvoices:3,tempofont:{name:txt_ff,weight:"bold",size:12},textfont:{name:txt_ff,size:16},textspace:14,tieheight:1.0,titlefont:{name:txt_ff,size:20},titlespace:6,titletrim:true,topspace:22,tuplets:[0,0,0,0],tupletfont:{name:txt_ff,style:"italic",size:10},vocalfont:{name:txt_ff,weight:"bold",size:13},vocalspace:10,voicefont:{name:txt_ff,weight:"bold",size:13},writefields:"CMOPQsTWw",wordsfont:{name:txt_ff,size:16},wordsspace:5,"writeout-accidentals":"n"}
+if(typeof navigator!="undefined"&&navigator.userAgent.indexOf("Ladybird")>=0)
+cfmt.svgbug=1
 var sfmt={bardef:true,barsperstaff:true,beamslope:true,breaklimit:true,bstemdown:true,cancelkey:true,dynalign:true,flatbeams:true,gracedur:1,gracespace:true,hyphencont:true,hyphens:1,keywarn:true,maxshrink:true,maxstaffsep:true,measrepnb:true,rbmax:true,rbmin:true,shiftunison:true,shrinksys:1,slurheight:true,squarebreve:true,staffsep:true,systvoices:1,stemheight:true,stretchlast:true,stretchstaff:true,tieheight:true,timewarn:true,trimsvg:1,vocalspace:true}
 function get_bool(param){return!param||!/^(0|n|f)/i.test(param)}
 function get_font_scale(param){var i,font,a=info_split(param)
@@ -7278,27 +7265,30 @@ return note}
 function set_map(p_v,note,acc,trp_p){var nn=not2abc(note.pit,acc),map=maps[p_v.map]
 if(!map)
 return
-function map_p(){if(map[nn])
-return 1
-var sf,d
-nn='o'+nn.replace(/[',]+/,'')
-if(map[nn])
-return 1
-d=abc2svg.keys[p_v.ckey.k_sf+7][(note.pit+75)%7]
+function getmap(){var i,k,d,ka=Object.keys(map)
+for(i=0;i<ka.length;i++){k=ka[i]
+if(k==nn)
+return k
+switch(k[0]){case'o':if(k=='o'+nn.replace(/[',]+/,''))
+return k
+if(k[1]!='^'&&k[1]!='='&&k[1]!='_'&&k=='o'+nn.replace(/[',_=^]+/g,''))
+return k
+break
+case'k':d=abc2svg.keys[p_v.ckey.k_sf+7][(note.pit+75)%7]
 d=(!d&&acc==3)?0:acc
-nn='k'+['__','_','','^','^^','='][d+2]
+d='k'
++['__','_','','^','^^','='][d+2]
 +ntb[(note.pit+75-p_v.ckey.k_sf*11)%7]
-if(map[nn])
-return 1
-nn=nn.replace(/[_=^]/g,'')
-if(map[nn])
-return 1
-sf=p_v.ckey.k_sf+[0,2,4,-1,1,3,-2][p_v.ckey.k_mode]
-if(sf<-7)
-sf+=7
-else if(sf>7)
-sf-=7
-d=abc2svg.keys[sf+7]
+if(k==d||k==d.replace(/[_=^]/g,''))
+return k
+break
+case't':d=p_v.ckey.k_sf
++[0,2,4,-1,1,3,-2][p_v.ckey.k_mode]
+if(d<-7)
+d+=7
+else if(d>7)
+d-=7
+d=abc2svg.keys[d+7]
 [(note.pit+75)%7]
 if(d&&acc==3)
 d=-d
@@ -7306,18 +7296,19 @@ else if(!d&&!acc)
 d=3
 else
 d=acc-d
-nn='t'+['__','_','=','^','^^','']
+d='t'+['__','_','=','^','^^','']
 [d+2]
 +ntb[(note.pit+75-p_v.ckey.k_mode
 -p_v.ckey.k_sf*11)%7]
-if(map[nn])
-return 1
-nn=nn.replace(/[_=^]/g,'')
-if(map[nn])
-return 1
-nn='*'
-return map[nn]}
-if(!map_p())
+if(k==d||k==d.replace(/[_=^]/g,''))
+return k
+break
+case'*':return k
+default:if(k[0]!='^'&&k[0]!='='&&k[0]!='_'&&k==nn.replace(/[_=^]+/,''))
+return k
+break}}}
+nn=getmap()
+if(!nn)
 return
 map=map[nn]
 if(trp_p){if(map[1]&&map[1].notrp)
@@ -7517,7 +7508,8 @@ if(acc_tie&&acc_tie[apit])
 i=acc_tie[apit]
 if(!note.midi)
 note.midi=pit2mid(apit,i)
-if(curvoice.tr_sco){set_map(curvoice,note,i,1)
+if(curvoice.tr_sco){if(curvoice.map)
+set_map(curvoice,note,i,1)
 if(!note.notrp){i=nt_trans(note,i)
 if(i==-3){error(1,s,"triple sharp/flat")
 i=note.acc>0?1:-1
@@ -8444,7 +8436,20 @@ hlud(p_st.hlu,6)
 hlud(p_st.hld,-6)}}
 var gla=[[],[],"",[],[],[]]
 function glout(){var e,v=[]
-if(gla[0].length){while(1){e=gla[0].shift()
+if(gla[0].length){if(cfmt.svgbug){let i,x,y,xp,yp
+for(i=0;i<gla[2].length;i++){x=gla[0][i]
+y=gla[1][i]
+if(!x&&typeof x=="undefined")
+x=xp
+if(!y&&typeof y=="undefined")
+y=yp
+output+='<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'">'
++gla[2][i]+'</text>\n'
+xp=x
+yp=y}
+gla[0].length=0
+gla[1].length=0
+gla[2]=""}else{while(1){e=gla[0].shift()
 if(e==undefined)
 break
 v.push(e.toFixed(1))}
@@ -8456,7 +8461,7 @@ break
 v.push(e.toFixed(1))}
 output+='"\ny="'+v.join(',')
 output+='"\n>'+gla[2]+'</text>\n'
-gla[2]=""}
+gla[2]=""}}
 if(!gla[3].length)
 return
 output+='<path class="sW" d="'
@@ -9669,7 +9674,7 @@ s=curvoice.last_bar
 else
 for(s=curvoice.last_sym;s;s=s.prev){if(s.type==C.BAR||s.time<=time)
 break}
-vover={bar:(s&&s.bar_type)?s.bar_type:'|',p_voice:curvoice,time:s?s.time:curvoice.time}}else{if(curvoice!=vover.p_voice&&curvoice.time!=vover.p_voice.time){syntax(1,"Wrong duration in voice overlay")
+vover={bar:(s&&s.bar_type)?s.bar_type:'|',p_voice:curvoice,time:s?s.time:0}}else{if(curvoice!=vover.p_voice&&curvoice.time!=vover.p_voice.time){syntax(1,"Wrong duration in voice overlay")
 if(curvoice.time>vover.p_voice.time)
 vover.p_voice.time=curvoice.time}}
 p_voice2.time=vover.time;curvoice=p_voice2}
@@ -10435,4 +10440,4 @@ this.nreq++
 abc2svg.loadjs(fn+"-1.js",load_end,function(){abc2svg.modules.errmsg('Error loading the module '+fn)
 load_end()})}
 return this.nreq==nreq_i}}
-abc2svg.version="v1.23.7";abc2svg.vdate="2026-11-08"
+abc2svg.version="v1.23.7";abc2svg.vdate="2026-11-30"

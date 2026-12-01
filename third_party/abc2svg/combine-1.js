@@ -1,8 +1,4 @@
-// abc2svg - ABC to SVG translator
-// @source: https://chiselapp.com/user/moinejf/repository/abc2svg
-// Copyright (C) 2014-2025 Jean-François Moine - LGPL3+
-// combine.js - module to add a combine chord line
-//combine.js-module to add a combine chord line
+
 if(typeof abc2svg=="undefined")
 var abc2svg={}
 abc2svg.combine={comb_v:function(){var C=abc2svg.C,abc=this,sl_a=[]

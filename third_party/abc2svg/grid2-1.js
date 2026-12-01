@@ -1,8 +1,4 @@
-// abc2svg - ABC to SVG translator
-// @source: https://chiselapp.com/user/moinejf/repository/abc2svg
-// Copyright (C) 2014-2025 Jean-François Moine - LGPL3+
-// grid2.js - module to replace a voice in the music by a chord grid
-//grid2.js-module to replace a voice in the music by a chord grid
+
 if(typeof abc2svg=="undefined")
 var abc2svg={}
 abc2svg.grid2={do_grid:function(){var s,v,p_v,ix,cs,c_a_cs,bt,gch,voice_tb=this.get_voice_tb()

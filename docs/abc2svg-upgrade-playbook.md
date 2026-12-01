@@ -8,8 +8,16 @@ Principles:
 - Treat `third_party/abc2svg/**` as read-only vendored upstream.
 - Prefer upstream fixes; keep local patches exceptional, explicit, and temporary.
 
+> **Current procedure:** the vendored runtime is pinned by
+> `config/abc2svg-runtime.json` and applied with `npm run abc2svg:runtime:apply`.
+> Use [abc2svg-runtime-maintenance.md](abc2svg-runtime-maintenance.md) as the
+> authoritative checklist. The `abc2svg:upgrade` source-zip path below is a
+> legacy/experimental helper (it copies built files without updating the pin),
+> so do not use it for a release upgrade.
+
 Related docs:
 - Upgrade review framework: [docs/third-party-review.md](third-party-review.md)
+- Runtime pinning and application: [abc2svg-runtime-maintenance.md](abc2svg-runtime-maintenance.md)
 - Workflow quick reference: [WORKFLOW.md](WORKFLOW.md)
 
 ---

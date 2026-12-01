@@ -1,9 +1,4 @@
-// abc2svg - ABC to SVG translator
-// @source: https://chiselapp.com/user/moinejf/repository/abc2svg
-// Copyright (C) 2014-2025 Jean-François Moine - LGPL3+
-// wps.js
-// psvg.js - small PS to SVG convertor for abc2svg
-//wps.js
+
 function isQuoted(V){return V.q}
 function quote(V){V.q=true;return V}
 function unquote(V){delete V.q;return V}
@@ -63,19 +58,7 @@ Os.push(A&B)}
 Sd["bitshift"]=function(){var A=Os.pop(),B=Os.pop()
 Os.push(A<0?B>>-A:A>0?B<<A:B)}
 Sd["cvi"]=function(){Os.push(Os.pop()|0)}
-Sd["repeat"]=function Xrepeat(){var B=Os.pop();
-var N=Os.pop();if(1<N)Es.push([true,N-1,B,Xrepeat]);if(0<N)Es.push([false,B])};
-Sd["for"]=function Xfor(){var B=Os.pop();var L=Os.pop();var K=Os.pop();var J=Os.pop();
-if(K<0){if(L<=J+K)Es.push([true,J+K,K,L,B,Xfor]);
-if(L<=J)Es.push([false,J,B])}else{if(J+K<=L)Es.push([true,J+K,K,L,B,Xfor]);
-if(J<=L)Es.push([false,J,B])}};
-Sd["exec"]=function(){Es.push([false,Os.pop()])};
-Sd["cvx"]=function(){var X=Os.pop();if(isSymbol(X)&&isQuoted(X))Os.push(unquote(X));
-else if(isArray(X)&&!isQuoted(X))Os.push(quote(X));else Os.push(X)};
-Sd["dict"]=function(){Os.pop();Os.push({})};
-Sd["get"]=function(){var K=Os.pop();var D=Os.pop();
-if(isSymbol(K))Os.push(D[symbolName(K)]);else Os.push(D[K])};
-Sd["getinterval"]=function(){var N=Os.pop(),K=Os.pop()+N,D=Os.pop(),A=[]
+Sd["repeat"]=function Xrepeat(){var B=Os.pop();var N=Os.pop();if(1<N)Es.push([true,N-1,B,Xrepeat]);if(0<N)Es.push([false,B])};Sd["for"]=function Xfor(){var B=Os.pop();var L=Os.pop();var K=Os.pop();var J=Os.pop();if(K<0){if(L<=J+K)Es.push([true,J+K,K,L,B,Xfor]);if(L<=J)Es.push([false,J,B])}else{if(J+K<=L)Es.push([true,J+K,K,L,B,Xfor]);if(J<=L)Es.push([false,J,B])}};Sd["exec"]=function(){Es.push([false,Os.pop()])};Sd["cvx"]=function(){var X=Os.pop();if(isSymbol(X)&&isQuoted(X))Os.push(unquote(X));else if(isArray(X)&&!isQuoted(X))Os.push(quote(X));else Os.push(X)};Sd["dict"]=function(){Os.pop();Os.push({})};Sd["get"]=function(){var K=Os.pop();var D=Os.pop();if(isSymbol(K))Os.push(D[symbolName(K)]);else Os.push(D[K])};Sd["getinterval"]=function(){var N=Os.pop(),K=Os.pop()+N,D=Os.pop(),A=[]
 while(--N>=0)
 A.push(D[K++])
 Os.push(A)};Sd["put"]=function(){var V=Os.pop();var K=Os.pop();var D=Os.pop();if(isSymbol(K))D[symbolName(K)]=V;else D[K]=V};Sd["begin"]=function(){Ds.push(Os.pop())};Sd["end"]=function(){Ds.pop()};Sd["currentdict"]=function(){Os.push(Ds[Ds.length-1])};Sd["where"]=function(){var K=symbolName(Os.pop());var D=inDs(Ds,K);if(D){Os.push(D);Os.push(true)}else Os.push(false)};Sd["save"]=function(){var X=Ds.slice();for(var I=0;I<X.length;I++){var A=X[I];var B={};for(var J in A)

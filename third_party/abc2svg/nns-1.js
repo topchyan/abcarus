@@ -1,7 +1,3 @@
-// abc2svg - ABC to SVG translator
-// @source: https://chiselapp.com/user/moinejf/repository/abc2svg
-// Copyright (C) 2014-2024 Jean-Francois Moine - LGPL3+
-// abc2svg - nns.js - module to output chords in the NNS
 
 if(typeof abc2svg=="undefined")
 var abc2svg={}
