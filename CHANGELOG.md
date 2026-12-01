@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
 
 ### Fixed

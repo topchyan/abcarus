@@ -203,6 +203,75 @@ function main() {
     assert(next.studyToolsEnabled === true, "legacy study alias must sync ON when canonical is ON");
   }
 
+  {
+    // One definition: the main-process facade must expose exactly what the
+    // shared ESM module defines, and every UI entry must declare its Settings
+    // tab, so a new key cannot silently disappear from the modal.
+    const shared = require(path.resolve(__dirname, "../../src/shared/settings/schema.mjs"));
+    assert(Array.isArray(shared.SETTINGS_PANELS) && shared.SETTINGS_PANELS.length > 0, "shared module must export the panel list");
+    const panelKeys = new Set(shared.SETTINGS_PANEL_KEYS);
+    assert(panelKeys.size === shared.SETTINGS_PANELS.length, "settings panel keys must be unique");
+    assert(
+      JSON.stringify(schema) === JSON.stringify(shared.getSettingsSchema()),
+      "src/main/settings_schema.js must be a thin facade over src/shared/settings/schema.mjs"
+    );
+    assert(
+      JSON.stringify(defaults) === JSON.stringify(shared.getDefaultSettings()),
+      "default settings must come from the shared schema"
+    );
+    assert(
+      shared.getSettingsSchema({ platform: "linux" }).find((entry) => entry.key === "usePortalFileDialogs").default === true,
+      "portal file dialogs must default to on for Linux"
+    );
+    assert(
+      shared.getSettingsSchema({ platform: "win32" }).find((entry) => entry.key === "usePortalFileDialogs").default === false,
+      "portal file dialogs must default to off outside Linux (the renderer used to hard-code true)"
+    );
+
+    const uiEntries = schema.filter((entry) => entry && entry.ui && entry.ui.input && !entry.legacy);
+    const visiblePerPanel = new Map();
+    for (const entry of uiEntries) {
+      assert(
+        panelKeys.has(entry.panel),
+        `UI setting ${entry.key} must declare panel (one of: ${Array.from(panelKeys).join(", ")})`
+      );
+      assert(String(entry.section || "").trim(), `UI setting ${entry.key} must declare a section for its group title`);
+      if (!entry.hidden) visiblePerPanel.set(entry.panel, (visiblePerPanel.get(entry.panel) || 0) + 1);
+    }
+    for (const key of panelKeys) {
+      assert(visiblePerPanel.get(key) > 0, `settings panel ${key} would render empty`);
+    }
+    const hiddenKeys = uiEntries.filter((entry) => entry.hidden).map((entry) => entry.key);
+    assert(
+      hiddenKeys.includes("drumVelocityMap"),
+      "drumVelocityMap must stay persisted but hidden from the modal via the hidden flag"
+    );
+
+    const usedOrders = new Map();
+    for (const entry of uiEntries) {
+      if (!Number.isFinite(Number(entry.order))) continue;
+      const bucket = `${entry.panel}/${entry.group || entry.section}`;
+      const slot = `${bucket}#${Number(entry.order)}`;
+      assert(!usedOrders.has(slot), `settings order ${entry.order} is used twice in ${bucket}: ${usedOrders.get(slot)} and ${entry.key}`);
+      usedOrders.set(slot, entry.key);
+    }
+
+    const rendererSource = fs.readFileSync(path.resolve(__dirname, "../../src/renderer/settings.js"), "utf8");
+    assert(!/FALLBACK_SCHEMA/.test(rendererSource), "renderer must not keep a duplicated fallback schema");
+    assert(!/settings_panel_model/.test(rendererSource), "renderer must not keep the per-key panel allowlist");
+    assert(
+      /from "\.\.\/shared\/settings\/schema\.mjs"/.test(rendererSource),
+      "renderer must read the panel model from the shared settings module"
+    );
+
+    const mainSchemaSource = fs.readFileSync(path.resolve(__dirname, "../../src/main/settings_schema.js"), "utf8");
+    assert(!/key:\s*"/.test(mainSchemaSource), "the main-process schema file must stay a thin facade (no entry definitions)");
+    assert(
+      /require\("\.\.\/shared\/settings\/schema\.mjs"\)/.test(mainSchemaSource),
+      "the main-process facade must require the shared schema module"
+    );
+  }
+
   console.log("% PASS settings schema sanity");
 }
 

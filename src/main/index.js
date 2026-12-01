@@ -566,7 +566,7 @@ function closeSplashWindow() {
 }
 
 function getDefaultSettings() {
-  // Source of truth: `src/main/settings_schema.js`.
+  // Source of truth: `src/shared/settings/schema.mjs` (via the facade in settings_schema.js).
   return getDefaultSettingsFromSchema();
 }
 
