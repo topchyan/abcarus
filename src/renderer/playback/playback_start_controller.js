@@ -1,5 +1,24 @@
 import { clampCountInMeasures, getCountInPlan } from "./count_in_model.js";
 
+// Reusing a prepared playback is only safe when the payload the previous
+// prepare produced is still the payload the current document would produce.
+// `lastPreparedPlaybackKey` is set by the payload controller from the same
+// builder that `getPlaybackSourceKey()` uses, so a text or settings change
+// invalidates the cache instead of replaying stale audio.
+function canReusePreparedPlayback(transport, { sourceKey = null, scopedMode = false } = {}) {
+  return Boolean(
+    transport
+    && !scopedMode
+    && !transport.playbackNeedsReprepare
+    && !transport.lastPlaybackHasParts
+    && transport.playbackState
+    && transport.lastPreparedPlaybackKey
+    && sourceKey
+    && transport.lastPreparedPlaybackKey === sourceKey
+    && transport.player
+  );
+}
+
 function createPlaybackStartController({
   transport,
   windowRef,
@@ -324,16 +343,7 @@ function createPlaybackStartController({
       ? clampCountInMeasures(getPlaybackCountInMeasures())
       : 0;
     const sourceKey = selectionMode ? null : getPlaybackSourceKey();
-    const canReuse = (
-      !scopedMode
-      && !transport.playbackNeedsReprepare
-      && !transport.lastPlaybackHasParts
-      && transport.playbackState
-      && transport.lastPreparedPlaybackKey
-      && sourceKey
-      && transport.lastPreparedPlaybackKey === sourceKey
-      && transport.player
-    );
+    const canReuse = canReusePreparedPlayback(transport, { sourceKey, scopedMode });
     transport.setWaitingForFirstNote(true);
     try {
       if (!canReuse) {
@@ -354,9 +364,9 @@ function createPlaybackStartController({
       try { scheduleAutoDump("playback-start-failed", (e && e.message) ? e.message : String(e)); } catch {}
       stopPlaybackFromGuard(`Playback start failed: ${(e && e.message) ? e.message : String(e)}`);
       if (selectionMode) {
-        showToast("Selected range cannot be played safely.", 3200);
+        showToast("Selected range cannot be played safely.", { level: "error", durationMs: 3200 });
       } else {
-        showToast(playbackStartFailureMessage(e), 8000);
+        showToast(playbackStartFailureMessage(e), { level: "error", durationMs: 8000 });
       }
       return;
     } finally {
@@ -596,14 +606,7 @@ function createPlaybackStartController({
   async function startPlaybackAtMeasureOffset(delta) {
     clearNoteSelection();
     const sourceKey = getPlaybackSourceKey();
-    const canReuse = (
-      !transport.playbackNeedsReprepare
-      && !transport.lastPlaybackHasParts
-      && transport.playbackState
-      && transport.lastPreparedPlaybackKey
-      && transport.lastPreparedPlaybackKey === sourceKey
-      && transport.player
-    );
+    const canReuse = canReusePreparedPlayback(transport, { sourceKey });
     if (!canReuse) {
       stopPlaybackForRestart();
       await preparePlayback();
@@ -683,4 +686,4 @@ function createPlaybackStartController({
   };
 }
 
-export { createPlaybackStartController };
+export { canReusePreparedPlayback, createPlaybackStartController };

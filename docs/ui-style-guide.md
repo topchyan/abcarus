@@ -24,6 +24,23 @@ Core tokens:
 - Use `:focus-visible` styles (already standardized) rather than per-component focus hacks.
 - Keep context menus, popovers, and modal surfaces consistent with `--panel-bg`, `--border-color`, `--radius-*`, and `--shadow-*`.
 
+### Toasts
+
+Transient feedback goes through `showToast(message, { level, durationMs })`.
+Levels are `info` (default), `warn`, `error`, and `debug`:
+
+- `info`, `warn`, and `error` are always visible; their default `durationMs` values
+  are 4000, 5200, and 8000.
+- `debug` is visible only when "Show debug messages" is enabled. This is the only
+  level allowed for high-frequency or diagnostic chatter.
+- Never gate a message by its wording. Levels replaced a prefix allowlist that
+  silently dropped most messages, so every call site should pass an explicit
+  level when the message is a warning or an error.
+- A numeric second argument (`showToast(message, 3200)`) still works and means
+  `info`; `durationMs` inside the options object overrides the level default.
+- `warn` and `error` toasts get a coloured accent from `data-level` styling in
+  `src/renderer/styles/08-tools.css`.
+
 ### Dialogs
 
 Treat the three dialog categories separately:

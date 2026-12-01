@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
+
+### Fixed
+- Messages that did not start with one of 26 hard-coded English prefixes were silently dropped (about 107 of 140 literal messages), so many errors and warnings never reached the user.
+- Prepared playback is actually cached again: the payload key stored when a tune is prepared and the key compared before Play now come from one builder, so a follow-up Play of an unchanged tune no longer re-parses it.
+- Payload Mode compared its cache key against a sanitized text it never stored, which disabled playback reuse in that mode as well.
 
 ## [1.14.1] - 2026-12-01
 ### Changed

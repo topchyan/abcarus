@@ -192,7 +192,7 @@ function createSoundfontController({
           fallbackForName = desired;
           const shortName = desired.split(/[\\/]/).pop() || desired;
           const reason = e && e.message ? String(e.message) : "The file could not be loaded.";
-          showToast(`Could not load SoundFont "${shortName}": ${reason} Using ${DEFAULT_SOUNDFONT_NAME}.`, 9000);
+          showToast(`Could not load SoundFont "${shortName}": ${reason} Using ${DEFAULT_SOUNDFONT_NAME}.`, { level: "warn", durationMs: 9000 });
         }
       } finally {
         if (soundfontLoadPromise === currentPromise) {

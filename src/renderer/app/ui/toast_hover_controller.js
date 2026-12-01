@@ -1,38 +1,31 @@
-function isCriticalToast(message) {
-  const msg = String(message || "").trim();
-  if (!msg) return false;
-  const criticalPrefixes = [
-    "Playback failed",
-    "Playback parse error",
-    "Selected range cannot be played safely",
-    "Range crosses repeat",
-    "Unable to ",
-    "Unable ",
-    "Failed to ",
-    "Save/Discard",
-    "Stop playback",
-    "Exit Payload Mode",
-    "Raw mode: switch",
-    "Open/select a file first",
-    "Open a file first",
-    "No file open",
-    "No active file selected",
-    "No file selected",
-    "Save the active file first",
-    "Close the file in the editor before renaming it",
-    "Invalid measure number",
-    "Measure ",
-    "Export not available",
-    "Import not available",
-    "Not available",
-    "Payload Mode is disabled",
-  ];
-  for (const prefix of criticalPrefixes) {
-    if (msg.startsWith(prefix)) return true;
+const TOAST_LEVELS = ["debug", "info", "warn", "error"];
+
+const TOAST_DEFAULT_DURATION_MS = {
+  debug: 4000,
+  info: 4000,
+  warn: 5200,
+  error: 8000,
+};
+
+function normalizeToastLevel(level) {
+  const value = String(level == null ? "" : level).trim().toLowerCase();
+  return TOAST_LEVELS.includes(value) ? value : "info";
+}
+
+function normalizeToastOptions(durationMsOrOptions) {
+  if (durationMsOrOptions && typeof durationMsOrOptions === "object") {
+    const level = normalizeToastLevel(durationMsOrOptions.level);
+    const requested = Number(durationMsOrOptions.durationMs);
+    return {
+      level,
+      durationMs: Number.isFinite(requested) && requested > 0 ? requested : TOAST_DEFAULT_DURATION_MS[level],
+    };
   }
-  if (msg.includes("cannot be played")) return true;
-  if (msg.includes("Cannot read properties")) return true;
-  return false;
+  const requested = Number(durationMsOrOptions);
+  return {
+    level: "info",
+    durationMs: Number.isFinite(requested) && requested > 0 ? requested : TOAST_DEFAULT_DURATION_MS.info,
+  };
 }
 
 function createToastHoverController({
@@ -50,14 +43,28 @@ function createToastHoverController({
     toastTimer = null;
   }
 
-  function canShowToast(message) {
-    return Boolean(isDebugMessagesEnabled()) || isCriticalToast(message);
+  // Levels replace the former prefix allowlist: everything except explicit
+  // "debug" messages is always visible, so user-facing errors cannot be lost
+  // because of a wording change.
+  function canShowToast(level) {
+    return normalizeToastLevel(level) !== "debug" || Boolean(isDebugMessagesEnabled());
   }
 
-  function showToast(message, durationMs = 4000) {
+  function applyToastLevel(level) {
     if (!toastElement) return;
-    if (!canShowToast(message)) return;
-    toastElement.textContent = message || "";
+    try {
+      toastElement.dataset.level = level;
+    } catch {}
+  }
+
+  function showToast(message, durationMsOrOptions) {
+    if (!toastElement) return;
+    const text = String(message == null ? "" : message);
+    if (!text.trim()) return;
+    const { level, durationMs } = normalizeToastOptions(durationMsOrOptions);
+    if (!canShowToast(level)) return;
+    applyToastLevel(level);
+    toastElement.textContent = text;
     toastElement.classList.add("show");
     clearToastTimer();
     toastTimer = setTimeout(() => {
@@ -66,12 +73,16 @@ function createToastHoverController({
     }, durationMs);
   }
 
-  function showToastWithAction(message, actionLabel, actionFn, durationMs = 6000) {
+  function showToastWithAction(message, actionLabel, actionFn, durationMsOrOptions = 6000) {
     if (!toastElement) return;
-    if (!canShowToast(message)) return;
+    const messageText = String(message == null ? "" : message);
+    if (!messageText.trim()) return;
+    const { level, durationMs } = normalizeToastOptions(durationMsOrOptions);
+    if (!canShowToast(level)) return;
+    applyToastLevel(level);
     const label = String(actionLabel || "").trim();
     if (!label || typeof actionFn !== "function") {
-      showToast(message, durationMs);
+      showToast(message, durationMsOrOptions);
       return;
     }
 
@@ -79,10 +90,10 @@ function createToastHoverController({
     const text = documentRef ? documentRef.createElement("span") : null;
     const btn = documentRef ? documentRef.createElement("button") : null;
     if (!text || !btn) {
-      showToast(message, durationMs);
+      showToast(message, durationMsOrOptions);
       return;
     }
-    text.textContent = message || "";
+    text.textContent = messageText;
     btn.type = "button";
     btn.className = "toast-action";
     btn.textContent = label;
@@ -125,7 +136,7 @@ function createToastHoverController({
   }
 
   return {
-    isCriticalToast,
+    canShowToast,
     pinHoverStatus,
     restoreHoverStatus,
     setHoverStatus,
@@ -136,6 +147,7 @@ function createToastHoverController({
 }
 
 export {
+  TOAST_LEVELS,
   createToastHoverController,
-  isCriticalToast,
+  normalizeToastLevel,
 };

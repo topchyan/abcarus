@@ -66,9 +66,13 @@ The renderer does not access Node APIs directly; it uses these IPC methods.
 3. Annotations create SVG rectangles that map note positions back to source indices.
 
 ### Playback pipeline
-1. Soundfont data is read via preload and cached in `window.abc2svg.sf2`.
+1. Soundfont data is streamed over the `abcarus-sf2://` protocol and cached for the abc2svg player.
 2. The abc2svg player (`snd-1.js`) is fed the parsed tune.
 3. Playback events highlight notes in both the SVG and editor.
+4. The prepared payload (sanitized ABC, offsets, native play-beats) is cached under
+   a key produced by `buildPlaybackDocument()` in
+   `src/renderer/playback/playback_payload_controller.js`. The same key is
+   compared before Play, so an unchanged tune resumes without a re-parse.
 
 #### Drums / velocity notes (roadmap)
 - Drum velocity controls were prototyped but are **deferred** for now: missing drum sounds were traced to the selected `.sf2` (coverage), and switching soundfonts addressed the immediate gap.

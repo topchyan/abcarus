@@ -3622,16 +3622,12 @@ function computeMeasureStatsAt(editorText, anchorOffset) {
   return computeMeasureStatsAtCore(editorText, anchorOffset, { findMeasureRangeAt });
 }
 
-function isCriticalToast(message) {
-  return toastHoverController.isCriticalToast(message);
+function showToast(message, durationMsOrOptions = 4000) {
+  toastHoverController.showToast(message, durationMsOrOptions);
 }
 
-function showToast(message, durationMs = 4000) {
-  toastHoverController.showToast(message, durationMs);
-}
-
-function showToastWithAction(message, actionLabel, actionFn, durationMs = 6000) {
-  toastHoverController.showToastWithAction(message, actionLabel, actionFn, durationMs);
+function showToastWithAction(message, actionLabel, actionFn, durationMsOrOptions = 6000) {
+  toastHoverController.showToastWithAction(message, actionLabel, actionFn, durationMsOrOptions);
 }
 
 function updateErrorsIndicatorAndPopover() {
