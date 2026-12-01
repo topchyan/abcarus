@@ -64,8 +64,10 @@ jobs:
       - name: Install Electron runtime prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb libnss3 libgbm1
+          sudo apt-get install -y --no-install-recommends xvfb openbox libnss3 libgbm1
           sudo apt-get install -y --no-install-recommends libasound2t64 \
             || sudo apt-get install -y --no-install-recommends libasound2
       - name: UI smokes
-        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" node tests/run-all.mjs --filter ui- --timeout 300000
+        # scripts/ui_smoke.mjs starts its own Xvfb + window manager, so the
+        # checks see a real maximized window without touching a desktop.
+        run: node tests/run-all.mjs --filter ui- --timeout 300000

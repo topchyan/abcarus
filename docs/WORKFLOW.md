@@ -47,6 +47,11 @@ npm run format:check # Prettier check for tests/ (the enforced scope grows over 
   and every push to `master`, plus the UI smokes on Linux under `xvfb`. Set `PYTHON` when the Python
   binary is not `python3` (the Windows job uses `python`).
 - The remaining ESLint `no-unused-vars` warnings are a tracked cleanup backlog, not a gate.
+- UI smokes never appear on your desktop: on Linux they start a virtual display (`xvfb-run`) with a
+  window manager (`openbox`), because the layout checks need a real maximized window. Pass
+  `--visible` to `node scripts/ui_smoke.mjs` to watch a run. Install the prerequisites once with
+  `sudo apt-get install -y xvfb openbox`; without a window manager the launcher falls back to a
+  window parked off-screen on the current display.
 
 ## Branch Status
 
