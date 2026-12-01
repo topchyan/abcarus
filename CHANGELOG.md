@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.14.1] - 2026-12-01
 ### Changed
 - Bundled abc2svg runtime is updated to the 2026-11-30 upstream snapshot (v1.23.7): it fixes a crash on an unclosed slur, playback timing when several voice overlays start a tune, chord rhythm with `%%MIDI gchordbars` on measures without chord symbols, and accidental handling in normal/octave mappings. The local velocity-layer workaround is no longer needed upstream and was removed.
 
