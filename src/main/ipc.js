@@ -1497,14 +1497,30 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("set-list-sync:publish", async (_e, document, filePath) => {
     try {
-      return { ok: true, ...(await publishSetListForMobile(document, filePath)) };
+      // The renderer supplies the target path and the sync store writes it with
+      // plain fs, so the guard must run here (covers the empty-path case via the
+      // store's own folder afterwards).
+      const requestedPath = String(filePath || "").trim();
+      if (requestedPath) {
+        const guarded = await guardedPath(requestedPath);
+        if (!guarded.ok) return denied(guarded);
+      }
+      const published = await publishSetListForMobile(document, requestedPath);
+      if (pathGuard && published && published.filePath) pathGuard.grantSync(String(published.filePath));
+      return { ok: true, ...published };
     } catch (e) {
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
   });
   ipcMain.handle("set-list-sync:list", async () => {
     try {
-      return { ok: true, entries: await listMobileSetLists() };
+      const entries = await listMobileSetLists();
+      // Opening a synced Set List reads it through the guarded file API.
+      for (const entry of Array.isArray(entries) ? entries : []) {
+        const entryPath = entry && entry.filePath ? String(entry.filePath) : "";
+        if (entryPath && pathGuard) pathGuard.grantSync(entryPath);
+      }
+      return { ok: true, entries };
     } catch (e) {
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
@@ -1606,16 +1622,22 @@ function registerIpcHandlers(ctx) {
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
   });
+  // Scanning must never widen the file allowlist by itself: a compromised
+  // renderer could otherwise call `scanLibrary("/")` and then read or write
+  // anything. Roots are granted by the folder dialog, the CLI/recent lists or
+  // settings (primePathGuard), so a legitimate scan already has its root.
   ipcMain.handle("library:scan", async (event, rootDir, options) => {
     if (!rootDir) return { root: "", files: [] };
-    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
-    return scanLibrary(rootDir, event.sender, options || {});
+    const guarded = await guardedPath(rootDir);
+    if (!guarded.ok) return { root: "", files: [], error: guarded.error, code: guarded.code };
+    return scanLibrary(guarded.path, event.sender, options || {});
   });
   ipcMain.handle("library:scan-discover", async (event, rootDir, options) => {
     if (!rootDir) return { root: "", files: [] };
-    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
+    const guarded = await guardedPath(rootDir);
+    if (!guarded.ok) return { root: "", files: [], error: guarded.error, code: guarded.code };
     if (typeof scanLibraryDiscover === "function") {
-      return scanLibraryDiscover(rootDir, event.sender, options || {});
+      return scanLibraryDiscover(guarded.path, event.sender, options || {});
     }
     return { root: "", files: [] };
   });
@@ -1647,8 +1669,9 @@ function registerIpcHandlers(ctx) {
     if (typeof shareLibraryWithMobile !== "function") {
       return { ok: false, error: "Mobile library sharing is unavailable." };
     }
-    if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(rootDir);
-    return shareLibraryWithMobile(rootDir);
+    const guarded = await guardedPath(rootDir);
+    if (!guarded.ok) return { ok: false, error: guarded.error, code: guarded.code };
+    return shareLibraryWithMobile(guarded.path);
   });
 
   ipcMain.handle("templates:get-info", async () => {
@@ -1679,6 +1702,7 @@ function registerIpcHandlers(ctx) {
       const selected = String(res[0] || "");
       if (!selected) return { ok: true, canceled: true };
       rememberDialogPath(selected, { isDirectory: true, dialogId: "templatesFolder" });
+      if (pathGuard && typeof pathGuard.addRoot === "function") await pathGuard.addRoot(selected);
       if (typeof updateSettings === "function") {
         await updateSettings({ templatesFolder: selected });
       }
@@ -1790,20 +1814,32 @@ function registerIpcHandlers(ctx) {
       }
     });
   });
+  // Recording a recent entry must not widen the file allowlist: the renderer can
+  // call these channels with any path, and recorded entries are granted again at
+  // startup. Only paths that are already allowed may be recorded.
+  async function rememberRecentPath(candidate) {
+    const raw = String(candidate || "").trim();
+    if (!raw) return false;
+    const guarded = await guardedPath(raw);
+    if (!guarded.ok) return false;
+    if (pathGuard) pathGuard.grantSync(guarded.path);
+    return true;
+  }
+
   ipcMain.handle("recent:add", async (_event, entry) => {
+    if (entry && entry.path && !(await rememberRecentPath(entry.path))) return false;
     addRecentTune(entry);
-    if (pathGuard && entry && entry.path) pathGuard.grantSync(String(entry.path));
     return true;
   });
   ipcMain.handle("recent:file", async (_event, entry) => {
+    if (entry && entry.path && !(await rememberRecentPath(entry.path))) return false;
     addRecentFile(entry);
-    if (pathGuard && entry && entry.path) pathGuard.grantSync(String(entry.path));
     return true;
   });
   ipcMain.handle("recent:folder", async (_event, entry) => {
-    addRecentFolder(entry);
     const root = entry && typeof entry === "object" ? entry.path : entry;
-    if (pathGuard && root) pathGuard.addRootSync(String(root));
+    if (root && !(await rememberRecentPath(root))) return false;
+    addRecentFolder(entry);
     return true;
   });
   ipcMain.handle("app:quit", async () => {
@@ -1998,22 +2034,8 @@ function registerIpcHandlers(ctx) {
     }
   });
   ipcMain.handle("settings:update", async (_event, patch) => {
-    const result = await updateSettings(patch || {});
-    if (pathGuard && typeof getSettings === "function") {
-      const settings = getSettings() || {};
-      for (const dir of [
-        settings.templatesFolder,
-        settings.mobileLibraryRoot,
-        settings.mobileSetListFolder,
-        settings.chordproRepoPath,
-      ]) {
-        await pathGuard.addRoot(dir);
-      }
-      for (const sf2Path of Array.isArray(settings.soundfontPaths) ? settings.soundfontPaths : []) {
-        await pathGuard.grant(sf2Path);
-      }
-    }
-    return result;
+    // updateSettings() refreshes path grants for path-bearing keys itself.
+    return updateSettings(patch || {});
   });
   ipcMain.handle("settings:export", async (event) => {
     try {

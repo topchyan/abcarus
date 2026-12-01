@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One test runner (`tests/run-all.mjs`, wired to `npm run test:quick` and `npm test`) discovers every `test:*` script, replacing the hand-maintained chain that left 23 of 86 harnesses out of the default run. `--list`, `--filter`, `--bail`, `--verbose` and `--timeout` are available.
 - An ESLint baseline that fails on real defects (undefined names, duplicate declarations, unsafe `finally`, lost `catch` causes) while reporting unused bindings as warnings, and a Prettier configuration for new test code.
 
+### Security
+- Scanning a library no longer widens file access on its own: `library:scan` and `library:scan-discover` validate the folder instead of adding any renderer-supplied root to the allowlist (one `scanLibrary("/")` call used to unlock the whole filesystem), and `mobile-library:share` validates its root the same way.
+- The Set List sync channel no longer writes wherever the renderer asks: `set-list-sync:publish` validates the target through the path guard (a crafted renderer could previously create files outside the folders ABCarus may use), and `set-list-sync:list` grants the Set Lists it reports so they can still be opened.
+
 ### Changed
 - Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
@@ -23,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SoundFont fallback status updates no longer `return` from a `finally` block that discarded the pending result and swallowed errors.
 - Removed a dead duplicate `atomicWriteFileWithRetry` in the main process (the later declaration was the live one).
 - The transpose harness declares `tonicPc` instead of leaking a global, and rollback errors keep their original error as `cause`.
+- Changing a folder in Settings (Templates, Set List folder, mobile library root, ChordPro checkout, SoundFont paths) or importing a profile now refreshes file access grants immediately, instead of failing with `EACCES_GUARDED` until the next restart. Choosing a Templates folder grants it right away.
 
 ## [1.14.1] - 2026-12-01
 ### Changed

@@ -1950,10 +1950,34 @@ function applySettingsPatch(patch) {
   return next;
 }
 
+// Settings whose values grant filesystem access. When one changes at runtime
+// the guard must be refreshed, otherwise the newly configured folder stays
+// denied (EACCES_GUARDED) until the next restart.
+const PATH_GRANTING_SETTINGS = new Set([
+  "templatesFolder",
+  "mobileLibraryRoot",
+  "mobileSetListFolder",
+  "chordproRepoPath",
+  "soundfontPaths",
+  "libraryUiStateByRoot",
+]);
+
+async function refreshPathGuardForSettings(patch, { force = false } = {}) {
+  const changed = force || Object.keys(patch || {}).some((key) => PATH_GRANTING_SETTINGS.has(key));
+  if (!changed) return;
+  try {
+    await primePathGuard();
+  } catch (error) {
+    // A malformed path must never block saving settings; it simply stays denied.
+    console.warn("Unable to refresh file access grants:", error && error.message ? error.message : error);
+  }
+}
+
 async function updateSettings(patch) {
   const previous = appState.settings || getDefaultSettings();
   const sharingInfo = mobileLibraryServer.info();
   const next = applySettingsPatch(patch);
+  await refreshPathGuardForSettings(patch);
   const sharingConfigChanged = Boolean(patch) && (
     Object.prototype.hasOwnProperty.call(patch, "mobileLibraryPort")
     || Object.prototype.hasOwnProperty.call(patch, "mobileLibraryCode")
@@ -2000,6 +2024,7 @@ async function importProfileSnapshot(document) {
   appState.windowState = normalizeWindowState(known.windowState);
   appState.settings = getDefaultSettings();
   const settings = applySettingsPatch(known.settings && typeof known.settings === "object" ? known.settings : {});
+  await refreshPathGuardForSettings(null, { force: true });
   await saveState();
   refreshMenu();
   return settings;

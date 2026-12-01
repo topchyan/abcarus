@@ -23,6 +23,27 @@ ABCarus is an Electron app with a main process and a renderer process:
 - Defines the native application menu, keyboard shortcuts, and menu actions.
 - Sends menu actions to the renderer via `menu:action` IPC.
 
+### File access guard
+
+The renderer is treated as untrusted, so every renderer-supplied path crosses
+`src/main/path_guard.js` before it reaches the filesystem:
+
+- `pathGuard.check()` runs in the `file:*`, `library:parse-file`,
+  `templates:open-file` and `chordpro:pdf` handlers and returns
+  `EACCES_GUARDED` for anything outside the allowed roots.
+- Roots and single-file grants come from explicit user actions (open/save
+  dialogs, CLI or recent files, library folders) and from settings folders.
+  `primePathGuard()` seeds them at startup and `refreshPathGuardForSettings()`
+  re-seeds them when a path-bearing setting changes, so a newly configured
+  Templates or Set List folder works without a restart.
+- Main-side stores that write a renderer-supplied path must guard at the IPC
+  boundary themselves: the Set List sync store writes with plain `fs`, so
+  `set-list-sync:publish` validates the target and `set-list-sync:list` grants
+  the files it reports.
+- Adding a new file flow means adding its grant (or its `guardedPath()` call);
+  otherwise it fails with `EACCES_GUARDED`. `devtools/security_harness` asserts
+  the guard runs before the first filesystem call in each handler.
+
 ## Renderer process responsibilities
 `src/renderer/renderer.js`:
 - Creates the CodeMirror editor, handles shortcuts, and tracks dirty state.
