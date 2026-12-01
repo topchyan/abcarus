@@ -3053,8 +3053,11 @@ async function createWindow() {
     if (UI_SMOKE_HIDDEN_ENABLED) {
       // Chromium only produces representative layout geometry for a shown window.
       // Keep smoke runs invisible and non-interactive while still exercising that path.
+      // Linux ignores setOpacity(), so the window is also parked off-screen;
+      // otherwise every harness run flashes an empty rectangle on the desktop.
       try { win.setOpacity(0); } catch {}
       try { win.setSkipTaskbar(true); } catch {}
+      try { win.setPosition(-32000, -32000); } catch {}
       try { win.showInactive(); } catch {}
       closeSplashWindow();
       return;
@@ -3173,7 +3176,10 @@ async function createWindow() {
     }
   });
   win.on("close", (e) => {
-    try { captureWindowState(win); } catch {}
+    // Smoke windows are parked off-screen; never persist that geometry.
+    if (!UI_SMOKE_HIDDEN_ENABLED) {
+      try { captureWindowState(win); } catch {}
+    }
     if (UI_SMOKE_EXTERNAL_ENABLED) {
       isQuitting = true;
       return;
