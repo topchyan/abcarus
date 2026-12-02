@@ -192,17 +192,18 @@ function createSoundfontController({
           fallbackForName = desired;
           const shortName = desired.split(/[\\/]/).pop() || desired;
           const reason = e && e.message ? String(e.message) : "The file could not be loaded.";
-          showToast(`Could not load SoundFont "${shortName}": ${reason} Using ${DEFAULT_SOUNDFONT_NAME}.`, 9000);
+          showToast(`Could not load SoundFont "${shortName}": ${reason} Using ${DEFAULT_SOUNDFONT_NAME}.`, { level: "warn", durationMs: 9000 });
         }
       } finally {
         if (soundfontLoadPromise === currentPromise) {
           soundfontLoadPromise = null;
           soundfontLoadTarget = null;
         }
-        if (generation !== loadGeneration) return;
-        if (ok) setStatusText("", 0);
-        if (!isWaitingForFirstNote()) setCaption();
-        if (ok && !isPlaying() && !isPaused() && !isWaitingForFirstNote()) setStatus("OK");
+        if (generation === loadGeneration) {
+          if (ok) setStatusText("", 0);
+          if (!isWaitingForFirstNote()) setCaption();
+          if (ok && !isPlaying() && !isPaused() && !isWaitingForFirstNote()) setStatus("OK");
+        }
       }
     })();
     soundfontLoadPromise = currentPromise;

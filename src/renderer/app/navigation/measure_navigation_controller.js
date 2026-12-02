@@ -1,6 +1,6 @@
 import {
-  buildMeasureIstartsFromAbc2svg,
-  buildMeasureStartsByNumberFromAbc2svg,
+  buildMeasureNavigationIndexFromAbc,
+  resolveMeasureAnchor,
   findMeasureRangeAt,
   findMeasureStartOffsetByNumber,
   findMeasureStartOffsetByNumberInPrimaryVoice,
@@ -12,6 +12,7 @@ function createMeasureNavigationController({
   getEditorText = () => "",
   getRenderPayload = () => ({ text: "", offset: 0 }),
   getAbcCtor = () => null,
+  scoreIndex = null,
   neutralizeMidiDrumDirectives = (text) => text,
   mapEditorOffsetToRenderIdx = (offset) => offset,
   mapRenderIdxToEditorOffset = (offset) => offset,
@@ -40,6 +41,26 @@ function createMeasureNavigationController({
     const key = `${payload.offset || 0}|||${payload.text || ""}`;
     if (renderMeasureIndexCache && renderMeasureIndexCache.key === key) return renderMeasureIndexCache;
 
+    const renderOffset = Number(payload.offset) || 0;
+    const navText = neutralizeMidiDrumDirectives(payload.text || "");
+    // The render pipeline already parsed this exact document; reuse its measure
+    // index instead of running abc2svg a second time.
+    const shared = scoreIndex && typeof scoreIndex.lookup === "function"
+      ? scoreIndex.lookup(navText, renderOffset)
+      : null;
+    if (shared) {
+      // The shared index may have been built from a differently normalized text,
+      // so the anchor is recomputed for this payload (cheap, no parse).
+      renderMeasureIndexCache = {
+        key,
+        offset: renderOffset,
+        istarts: shared.istarts,
+        byNumber: shared.byNumber,
+        anchor: resolveMeasureAnchor(shared.istarts, payload.text || "", renderOffset),
+      };
+      return renderMeasureIndexCache;
+    }
+
     try {
       const AbcCtor = getAbcCtor();
       const user = {
@@ -48,23 +69,13 @@ function createMeasureNavigationController({
         errmsg: () => {},
       };
       const abc = new AbcCtor(user);
-      const navText = neutralizeMidiDrumDirectives(payload.text || "");
       callAbc2svgSafely(abc, "nav_measures", navText);
-      const tunes = abc.tunes || [];
-      const first = tunes && tunes[0] ? tunes[0][0] : null;
-      if (!first) return null;
-      const istarts = buildMeasureIstartsFromAbc2svg(first);
-      if (!istarts.length) return null;
-      const byNumber = buildMeasureStartsByNumberFromAbc2svg(first);
-      const renderOffset = Number(payload.offset) || 0;
-      const firstBodyStart = findMeasureStartOffsetByNumber(payload.text || "", 1);
-      const minIstart = Math.max(
-        renderOffset,
-        Number.isFinite(firstBodyStart) ? firstBodyStart : 0
-      );
-      let anchor = istarts.findIndex((v) => v >= minIstart);
-      if (!Number.isFinite(anchor) || anchor < 0) anchor = 0;
-      renderMeasureIndexCache = { key, offset: renderOffset, istarts, anchor, byNumber };
+      const index = buildMeasureNavigationIndexFromAbc({ text: payload.text || "", offset: renderOffset, abc });
+      if (!index) return null;
+      if (scoreIndex && typeof scoreIndex.publish === "function") {
+        try { scoreIndex.publish({ text: navText, offset: renderOffset, abc }); } catch {}
+      }
+      renderMeasureIndexCache = { key, ...index };
       return renderMeasureIndexCache;
     } catch {
       return null;

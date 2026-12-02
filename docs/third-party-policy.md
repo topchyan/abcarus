@@ -7,7 +7,7 @@
 - A coherent upstream upgrade from a source/archive/build snapshot.
 - Version/provenance metadata that belongs with the vendored artifact.
 - License and notice updates required by the upstream component.
-- Deterministic lock files for external runtimes, such as `third_party/python-embed/*/python-build-standalone.lock.json`.
+- Deterministic build inputs and license/provenance notes for frozen converters under `third_party/converters/`.
 
 ## Not Allowed
 

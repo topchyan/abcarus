@@ -2,7 +2,8 @@
 
 ### Source of truth
 
-Settings metadata and defaults live in `src/main/settings_schema.js`.
+Settings metadata and defaults live in `src/shared/settings/schema.mjs`
+(`src/main/settings_schema.js` is a thin CommonJS facade over it).
 
 Main process owns:
 - persistence (`abcarus-profile.json`; under Electron `userData` for installed builds)

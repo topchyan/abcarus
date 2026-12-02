@@ -2,40 +2,34 @@
 
 ## Goal
 
-Support Windows x64 with portable import/export by bundling a minimal Python runtime to run:
-- `third_party/abc2xml/abc2xml.py`
-- `third_party/xml2abc/xml2abc.py`
+Support Windows x64 with portable MusicXML import/export without requiring
+Python on the user's machine.
 
-## Why bundled Python (PBS)
+## Frozen converters
 
-ABCarus prefers a bundled Python runtime installed from a committed python-build-standalone (PBS) lock file:
-- deterministic and repeatable across contributors and CI;
-- no requirement for users to install Python.
+ABCarus ships frozen `abc2xml.exe` and `xml2abc.exe` built from the upstream
+sources in `third_party/abc2xml/` and `third_party/xml2abc/`.
 
-Details:
-- PBS workflow (locks + installers): [docs/python-build-standalone.md](python-build-standalone.md)
-- Runtime resolution order: [docs/python-runtime.md](python-runtime.md)
+Build them on Windows before packaging:
 
-## Runtime layout in ABCarus
+```powershell
+python -m pip install pyinstaller==6.22.3
+npm run converters:build -- --verify
+npm run converters:check
+```
 
-Place the runtime at:
-- `third_party/python-embed/win-x64/`
-  - expected executable: `python.exe` (PBS install)
+Layout:
 
-This folder is gitignored.
-
-When packaged, binaries should be shipped via `app.asar.unpacked`, and ABCarus will prefer:
-- `<resources>/app.asar.unpacked/third_party/python-embed/win-x64/python.exe`
-ABCarus does not rely on system Python by default.
+- Source (committed): `third_party/abc2xml/abc2xml.py`, `third_party/xml2abc/xml2abc.py`
+- Build output (not committed): `third_party/converters/win-x64/abc2xml.exe`, `xml2abc.exe`
+- Packaged: `<resources>/app.asar.unpacked/third_party/converters/win-x64/`
 
 ## Notes
 
-- System Python fallback is opt-in only via `ABCARUS_ALLOW_SYSTEM_PYTHON=1`.
-- ABCarus sets `PYTHONIOENCODING=utf-8` and, for bundled runtimes, also sets `PYTHONHOME` to the runtime root.
+- ABCarus does not rely on system Python.
+- Windows 10+ is required by Electron 43; Windows 7/8/8.1 are not supported.
+- Import/export requires the converter executables to be present; packaging
+  fails fast through `npm run converters:check`.
 
-## Legacy (temporary)
-
-Older python.org "embeddable" runtimes may exist under:
-- `third_party/python-embed/win-x64-legacy/`
-
-ABCarus prefers PBS under `win-x64` and only uses legacy as a fallback.
+See [docs/converters.md](converters.md) for the build/verify workflow and
+[docs/packaging.md](packaging.md) for release packaging.

@@ -10,7 +10,6 @@ electron_dist="${repo_root}/node_modules/electron/dist"
 icon_path="${repo_root}/assets/icons/icon.png"
 metainfo_path="${repo_root}/assets/appstream/${desktop_id}.metainfo.xml"
 appdata_path="${appdir}/usr/share/metainfo/${desktop_id}.appdata.xml"
-python_embed_root="${repo_root}/third_party/python-embed/linux-x64"
 clean=1
 
 appdir="$(cd "${repo_root}" && mkdir -p "${appdir}" && cd "${appdir}" && pwd)"
@@ -61,7 +60,6 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude "scripts" \
     --exclude "assets/brand" \
     --exclude "third_party/_upd" \
-    --exclude "third_party/python-embed" \
     --exclude "*.md" \
     "${repo_root}/" "${resources_app}/"
 else
@@ -84,11 +82,27 @@ else
       --exclude "./scripts" \
       --exclude "./assets/brand" \
       --exclude "./third_party/_upd" \
-      --exclude "./third_party/python-embed" \
       --exclude "./*.md" \
       -cf - . | (cd "${resources_app}" && tar -xf -)
   )
 fi
+
+cp "${repo_root}/LICENSE" "${resources_app}/LICENSE"
+cp "${repo_root}/NOTICE.md" "${resources_app}/NOTICE.md"
+cp "${repo_root}/THIRD_PARTY_LICENSES.md" "${resources_app}/THIRD_PARTY_LICENSES.md"
+rm -rf "${resources_app}/LICENSES"
+cp -a "${repo_root}/LICENSES" "${resources_app}/LICENSES"
+for license_file in \
+  "${resources_app}/LICENSE" \
+  "${resources_app}/NOTICE.md" \
+  "${resources_app}/THIRD_PARTY_LICENSES.md" \
+  "${resources_app}/LICENSES/GPL-2.0-only.txt" \
+  "${resources_app}/LICENSES/LGPL-3.0.txt"; do
+  if [[ ! -f "${license_file}" ]]; then
+    echo "Missing license payload: ${license_file}"
+    exit 1
+  fi
+done
 
 cat > "${usr_dir}/bin/${app_name}" <<'EOF'
 #!/usr/bin/env bash
@@ -137,16 +151,11 @@ if command -v appstreamcli >/dev/null 2>&1; then
   appstreamcli validate --no-net "${appdata_path}"
 fi
 
-python_root="${python_embed_root}"
-if [[ ! -x "${python_root}/bin/python3" ]]; then
-  echo "Bundled Python runtime not found at: ${python_root}"
-  echo "Install it via:"
-  echo "  node devtools/pbs/pbs-update-lock.mjs --platform=linux-x64 --py=3.11 --flavor=install_only_stripped"
-  echo "  bash devtools/pbs/pbs-install-unix.sh linux-x64"
+node "${repo_root}/scripts/check_converters.mjs" --platform linux-x64
+if [[ ! -x "${resources_app}/third_party/converters/linux-x64/abc2xml" ]]; then
+  echo "Frozen converters were not staged into the AppDir."
   exit 1
 fi
-
-node "${repo_root}/scripts/bundle_python_appimage.mjs" --appdir "${appdir}" --python-root "${python_root}"
 
 echo "AppDir prepared at: ${appdir}"
 echo "Next: appimagetool ${appdir} ABCarus-x86_64.AppImage"

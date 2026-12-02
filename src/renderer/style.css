@@ -2816,6 +2816,14 @@ body.focus-mode .workspace-statusbar .cursor-status {
   transform: translateY(0);
 }
 
+.toast[data-level="warn"] {
+  box-shadow: inset 3px 0 0 #d9a227, 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.toast[data-level="error"] {
+  box-shadow: inset 3px 0 0 #e05252, 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
 .compact-modal-label {
   display: grid;
   gap: 6px;

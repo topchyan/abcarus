@@ -1,13 +1,9 @@
 const fs = require("fs");
 const path = require("path");
-const {
-  ConversionError,
-  runPythonScript,
-  withTempDir,
-  findFirstFileByExt,
-} = require("../utils");
+const { ConversionError, withTempDir, findFirstFileByExt } = require("../utils");
+const { runConverter } = require("../converters");
 
-async function convertAbcToMusicXml({ python, scriptPath, abcText, extraArgs = [] }) {
+async function convertAbcToMusicXml({ converterPath, abcText, extraArgs = [] }) {
   if (!abcText || !String(abcText).trim()) {
     throw new ConversionError(
       "No ABC data to export.",
@@ -20,11 +16,10 @@ async function convertAbcToMusicXml({ python, scriptPath, abcText, extraArgs = [
     const inputPath = path.join(dir, "input.abc");
     await fs.promises.writeFile(inputPath, abcText, "utf8");
 
-    const { stdout, stderr } = await runPythonScript({
-      pythonPath: python,
-      scriptPath,
+    const { stdout, stderr } = await runConverter({
+      converterPath,
       args: [...extraArgs, inputPath],
-      cwd: path.dirname(scriptPath),
+      cwd: path.dirname(converterPath),
     });
 
     let xmlText = stdout;
@@ -59,7 +54,7 @@ function stripBatchOutputArgs(extraArgs) {
   return out;
 }
 
-async function convertAbcBatchToMusicXml({ python, scriptPath, items, extraArgs = [] }) {
+async function convertAbcBatchToMusicXml({ converterPath, items, extraArgs = [] }) {
   const sourceItems = Array.isArray(items) ? items : [];
   if (!sourceItems.length) {
     throw new ConversionError("No ABC data to export.", "The active file contains no tunes.", "EMPTY_INPUT");
@@ -78,11 +73,10 @@ async function convertAbcBatchToMusicXml({ python, scriptPath, items, extraArgs 
     }
 
     try {
-      await runPythonScript({
-        pythonPath: python,
-        scriptPath,
+      await runConverter({
+        converterPath,
         args: [...converterArgs, "-o", outputDir, ...inputPaths],
-        cwd: path.dirname(scriptPath),
+        cwd: path.dirname(converterPath),
         timeoutMs: Math.min(300000, Math.max(30000, sourceItems.length * 1500)),
         maxOutputBytes: 20 * 1024 * 1024,
       });
@@ -99,8 +93,7 @@ async function convertAbcBatchToMusicXml({ python, scriptPath, items, extraArgs 
       for (let i = 0; i < sourceItems.length; i += 1) {
         try {
           const result = await convertAbcToMusicXml({
-            python,
-            scriptPath,
+            converterPath,
             abcText: String(sourceItems[i] && sourceItems[i].abcText ? sourceItems[i].abcText : ""),
             extraArgs: converterArgs,
           });

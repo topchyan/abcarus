@@ -824,6 +824,10 @@ async function assertHeaderDirectivesArePreserved() {
 
 async function assertSettingsPanelStructure() {
   const source = await readFile("src/renderer/settings.js", "utf8");
+  const schemaModule = await import(
+    new URL("../src/shared/settings/schema.mjs", import.meta.url).href
+  );
+  const panelLabels = new Set(schemaModule.SETTINGS_PANELS.map((panel) => panel.label));
   for (const label of [
     "Editor & Notation",
     "Library",
@@ -832,18 +836,24 @@ async function assertSettingsPanelStructure() {
     "Microtonal",
     "Diagnostics & Advanced",
   ]) {
-    if (!source.includes(`label: "${label}"`)) {
+    if (!panelLabels.has(label)) {
       throw new Error(`Settings UI is missing the ${label} panel.`);
     }
   }
-  if (!source.includes("stripImportedMeasureComments") || !source.includes("autoFormatImportedAbc")) {
-    throw new Error("Settings UI must expose imported ABC cleanup and formatting controls.");
+  const schema = schemaModule.getSettingsSchema();
+  for (const key of ["stripImportedMeasureComments", "autoFormatImportedAbc"]) {
+    if (!schema.some((entry) => entry && entry.key === key)) {
+      throw new Error(`Settings schema must expose imported ABC cleanup/formatting controls (${key}).`);
+    }
   }
-  if (!source.includes('{ key: "importexport", label: "Import & Export"')) {
+  if (!schemaModule.SETTINGS_PANEL_KEYS.includes("importexport")) {
     throw new Error("Import & Export must use the normalized lowercase panel key.");
   }
   if (!source.includes('if (key === "options") return "general";')) {
     throw new Error("Legacy Options tab state must migrate to a valid Settings panel.");
+  }
+  if (/FALLBACK_SCHEMA/.test(source)) {
+    throw new Error("Renderer must not keep a duplicated fallback settings schema.");
   }
 }
 

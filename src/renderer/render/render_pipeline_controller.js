@@ -16,6 +16,7 @@ function createRenderPipelineController({
   ensureAbc2svgLoader = () => {},
   ensureAbc2svgModules = () => true,
   getAbcCtor = () => null,
+  scoreIndex = null,
   clearNoteSelection = () => {},
   invalidateNoteHighlightIndexCache = () => {},
   clearErrors = () => {},
@@ -333,6 +334,13 @@ function createRenderPipelineController({
           abcInstance = abc;
           const tSvg0 = perfOn ? perfNowMs() : 0;
           callAbc2svgSafely(abc, "out", renderText);
+          // Publish the measure index of the document we just parsed, so
+          // navigation and focus playback do not have to parse it again.
+          if (scoreIndex && typeof scoreIndex.publish === "function") {
+            try {
+              scoreIndex.publish({ text: renderText, offset: renderPayload.offset || 0, abc });
+            } catch {}
+          }
           if (perfOn) {
             logRenderPerf("renderNow: abc2svg", {
               token: perfContext ? perfContext.token : null,

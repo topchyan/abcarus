@@ -27,7 +27,7 @@ This repo is a small Electron app for working with ABC notation.
 - Maintain existing menu action strings and IPC message names.
 
 ## Import/export prerequisites
-- Python 3 on PATH for `third_party/abc2xml/abc2xml.py` and `third_party/xml2abc/xml2abc.py`.
+- Frozen `abc2xml`/`xml2abc` executables in `third_party/converters/<platform>/` (build with `npm run converters:build`; Python + PyInstaller are build-time only).
 - `abc2abc` binary from abcMIDI on PATH for `abc2abc` transforms.
 
 ## Tests

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -136,7 +138,7 @@ function serializedFilesLock(lock) {
   return `${JSON.stringify(lock, null, 2)}\n`;
 }
 
-function applyRuntime(archivePath) {
+export function applyRuntime(archivePath) {
   if (!archivePath) fail("Usage: node scripts/abc2svg_runtime.mjs apply --archive <abc2svg.zip>");
   const manifest = loadManifest();
   const archive = fs.readFileSync(path.resolve(archivePath));
@@ -195,7 +197,7 @@ function applyRuntime(archivePath) {
   console.log(`Applied abc2svg ${manifest.upstream.version} with ${manifest.patches.length} downstream patch(es).`);
 }
 
-function verifyRuntime(manifest = loadManifest()) {
+export function verifyRuntime(manifest = loadManifest()) {
   const copiedManifest = readJson(runtimeManifestPath);
   if (serializedManifest(copiedManifest) !== serializedManifest(manifest)) {
     fail("Vendored runtime manifest differs from config/abc2svg-runtime.json");
@@ -227,20 +229,100 @@ function verifyRuntime(manifest = loadManifest()) {
   );
 }
 
+function npmCommand() {
+  return process.platform === "win32" ? "npm.cmd" : "npm";
+}
+
+function runNpmScript(script) {
+  const result = spawnSync(npmCommand(), ["run", "-s", script], {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Command failed (${result.status}): npm run -s ${script}`);
+}
+
+export function runRuntimeVerification() {
+  for (const script of [
+    "test:abc2svg-runtime",
+    "test:abc2svg-upgrade",
+    "test:abc2svg-playback",
+    "test:abc2svg-diag",
+    "test:measures",
+  ]) {
+    runNpmScript(script);
+  }
+}
+
+function snapshotRuntimeState() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "abcarus-abc2svg-rollback-"));
+  const runtimeBackup = path.join(tempDir, "runtime");
+  const configBackup = path.join(tempDir, "abc2svg-runtime.json");
+  const patchesBackup = path.join(tempDir, "patches");
+  fs.cpSync(runtimeDir, runtimeBackup, { recursive: true });
+  fs.copyFileSync(manifestPath, configBackup);
+  fs.cpSync(path.join(root, "patches", "abc2svg"), patchesBackup, { recursive: true });
+  return { tempDir, runtimeBackup, configBackup, patchesBackup, patchesDir: path.join(root, "patches", "abc2svg") };
+}
+
+function restoreRuntimeState(snapshot) {
+  fs.rmSync(runtimeDir, { recursive: true, force: true });
+  fs.cpSync(snapshot.runtimeBackup, runtimeDir, { recursive: true });
+  fs.copyFileSync(snapshot.configBackup, manifestPath);
+  fs.rmSync(snapshot.patchesDir, { recursive: true, force: true });
+  fs.cpSync(snapshot.patchesBackup, snapshot.patchesDir, { recursive: true });
+  fs.rmSync(snapshot.tempDir, { recursive: true, force: true });
+}
+
+export function applyRuntimeTransactional(archivePath, { verifyRunner = runRuntimeVerification } = {}) {
+  const snapshot = snapshotRuntimeState();
+  try {
+    applyRuntime(archivePath);
+    verifyRunner();
+  } catch (error) {
+    try {
+      restoreRuntimeState(snapshot);
+    } catch (restoreError) {
+      const rollbackError = new Error(
+        `abc2svg update failed and rollback also failed: ${restoreError.message}. `
+          + `Original error: ${error.message}`,
+        { cause: restoreError }
+      );
+      rollbackError.originalError = error;
+      throw rollbackError;
+    }
+    throw new Error(
+      `abc2svg update verification failed; previous runtime, config and patches were restored.\n${error.message}`,
+      { cause: error }
+    );
+  } finally {
+    fs.rmSync(snapshot.tempDir, { recursive: true, force: true });
+  }
+}
+
 function parseArgs(argv) {
-  const result = { command: argv[2] || "verify", archive: "" };
+  const result = { command: argv[2] || "verify", archive: "", verify: false };
   for (let index = 3; index < argv.length; index += 1) {
     if (argv[index] === "--archive") result.archive = argv[++index] || "";
+    else if (argv[index] === "--verify") result.verify = true;
   }
   return result;
 }
 
-try {
-  const args = parseArgs(process.argv);
-  if (args.command === "apply") applyRuntime(args.archive);
-  else if (args.command === "verify") verifyRuntime();
-  else fail(`Unknown command: ${args.command}`);
-} catch (error) {
-  console.error(error && error.message ? error.message : String(error));
-  process.exit(1);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const args = parseArgs(process.argv);
+    if (args.command === "apply") {
+      if (args.verify) applyRuntimeTransactional(args.archive);
+      else applyRuntime(args.archive);
+    } else if (args.command === "verify") {
+      verifyRuntime();
+    } else {
+      fail(`Unknown command: ${args.command}`);
+    }
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exit(1);
+  }
 }

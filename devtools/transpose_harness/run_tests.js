@@ -203,7 +203,6 @@ function collectBase12AndMicro53(text) {
         if (close !== -1) {
           const inner = head.slice(i + 3, close);
           const parsed = parseKeyTonicPcAndMicroMapFromKeyFieldBody(inner);
-          tonicPc = parsed.tonicPc;
           keyMicroMap = parsed.microMap;
           i = close + 1;
           continue;

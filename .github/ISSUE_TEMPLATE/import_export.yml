@@ -1,5 +1,5 @@
-name: Import / Export (MusicXML, Python)
-description: Issues related to MusicXML import/export, Python runtime, converters
+name: Import / Export (MusicXML)
+description: Issues related to MusicXML import/export and the frozen converters
 title: "import/export: "
 labels: ["bug", "import-export"]
 body:
@@ -67,5 +67,5 @@ body:
       options:
         - label: I confirm I had an active target `.abc` file open/selected when importing.
           required: false
-        - label: I confirm whether `ABCARUS_ALLOW_SYSTEM_PYTHON=1` is set (dev only).
+        - label: I confirm whether the frozen `abc2xml`/`xml2abc` converters are present (development builds).
           required: false

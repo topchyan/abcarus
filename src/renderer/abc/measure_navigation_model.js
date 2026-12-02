@@ -347,8 +347,40 @@ function buildMeasureStartsByNumberFromAbc2svg(firstSymbol) {
   return byNumber;
 }
 
+// Shared measure index: one abc2svg document yields the measure starts, the
+// measure-number map and the anchor into the rendered payload. Both the render
+// pipeline and the navigation/focus code use this so a document is parsed once.
+function resolveMeasureAnchor(istarts, text, offset = 0) {
+  const list = Array.isArray(istarts) ? istarts : [];
+  if (!list.length) return 0;
+  const renderOffset = Number(offset) || 0;
+  const firstBodyStart = findMeasureStartOffsetByNumber(String(text || ""), 1);
+  const minIstart = Math.max(renderOffset, Number.isFinite(firstBodyStart) ? firstBodyStart : 0);
+  let anchor = list.findIndex((v) => v >= minIstart);
+  if (!Number.isFinite(anchor) || anchor < 0) anchor = 0;
+  return anchor;
+}
+
+function buildMeasureNavigationIndexFromAbc({ text = "", offset = 0, abc = null } = {}) {
+  const tunes = (abc && abc.tunes) || [];
+  const first = tunes && tunes[0] ? tunes[0][0] : null;
+  if (!first) return null;
+  const istarts = buildMeasureIstartsFromAbc2svg(first);
+  if (!istarts.length) return null;
+  const byNumber = buildMeasureStartsByNumberFromAbc2svg(first);
+  const renderOffset = Number(offset) || 0;
+  return {
+    offset: renderOffset,
+    istarts,
+    anchor: resolveMeasureAnchor(istarts, text, renderOffset),
+    byNumber,
+  };
+}
+
 export {
   buildMeasureIstartsFromAbc2svg,
+  buildMeasureNavigationIndexFromAbc,
+  resolveMeasureAnchor,
   buildMeasureStartsByNumberFromAbc2svg,
   findMeasureRangeAt,
   findMeasureStartOffsetByNumber,

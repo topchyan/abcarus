@@ -4,30 +4,26 @@ ABCarus supports:
 - Linux: AppImage via scripts under `scripts/`
 - Windows/macOS: `electron-builder` (run on the target OS)
 
-## Python runtime (PBS)
+## Frozen converters
 
-Import/export uses Python tools (`abc2xml`, `xml2abc`) and expects a bundled Python runtime installed from python-build-standalone (PBS).
-Experimental MIDI import backend `music21 -> midi2xml -> xml2abc` also uses the bundled Python runtime.
+MusicXML import/export uses frozen `abc2xml`/`xml2abc` executables, not a
+bundled Python runtime. Build them on the target OS before packaging:
 
-References:
-- PBS policy + lock/install workflow: [docs/python-build-standalone.md](python-build-standalone.md)
-- Runtime resolution order and system fallback (`ABCARUS_ALLOW_SYSTEM_PYTHON=1`): [docs/python-runtime.md](python-runtime.md)
-- Windows runtime layout notes: [docs/windows.md](windows.md)
+```sh
+python -m pip install pyinstaller==6.22.3
+npm run converters:build -- --verify
+npm run converters:check
+```
 
-Before packaging, install the PBS runtime for your platform:
-- Update lock: `node devtools/pbs/pbs-update-lock.mjs --platform=<platform>`
-- Install: `bash devtools/pbs/pbs-install-unix.sh <platform>` (Linux/macOS) or
-  `pwsh -ExecutionPolicy Bypass -File devtools/pbs/pbs-install-windows.ps1 -Platform win-x64` (Windows)
-  - These install scripts also install Python dependencies declared in `third_party/midi2xml/requirements.txt`.
-The `dist:*` scripts include a pre-check that fails fast if the runtime is missing:
-- `npm run pbs:check-runtime`
+The converters are unpacked from `app.asar` through `asarUnpack`, and the Linux
+AppImage script copies `third_party/converters/linux-x64/` into the AppDir.
+See [docs/converters.md](converters.md) for details, platform keys, and licensing.
 
 ## Windows (NSIS)
 
 Run on Windows:
 - `npm install`
-- `npm run pbs:check`
-- `pwsh -ExecutionPolicy Bypass -File devtools/pbs/pbs-install-windows.ps1 -Platform win-x64`
+- `npm run converters:build -- --verify`
 - `npm run dist:win`
 
 Output: `dist/electron-builder/`
@@ -36,14 +32,13 @@ Output: `dist/electron-builder/`
 
 Run on macOS:
 - `npm install`
-- `npm run pbs:check`
-- `bash devtools/pbs/pbs-install-unix.sh darwin-arm64` (Apple Silicon) or `darwin-x64` (Intel)
+- `npm run converters:build -- --verify`
 - `npm run dist:mac`
 
 Output: `dist/electron-builder/`
 
 Minimum supported macOS:
-- Electron 28 supports **macOS 10.15 (Catalina) and up**. ABCarus sets `build.mac.minimumSystemVersion` accordingly.
+- ABCarus sets `build.mac.minimumSystemVersion` to 10.15.0.
 
 Note: DMG signing/notarization is not configured here; add it when preparing public releases.
 
@@ -51,8 +46,10 @@ Note: DMG signing/notarization is not configured here; add it when preparing pub
 
 Run on Linux:
 - `npm install`
-- `npm run pbs:check`
-- `bash devtools/pbs/pbs-install-unix.sh linux-x64`
+- `npm run converters:build -- --verify`
 - `bash scripts/build_appimage_release.sh`
 
 Output: `dist/appimage/ABCarus-x86_64.AppImage`
+
+The AppImage staging script runs `scripts/check_converters.mjs` and fails if the
+frozen executables are missing or do not match their manifest.

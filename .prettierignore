@@ -1,0 +1,16 @@
+# Vendored, generated and local-only content is not formatted.
+node_modules/
+dist/
+kitchen/
+output/
+third_party/
+assets/
+docs/
+scripts/local/
+devtools/**/fixtures/
+src/renderer/style.css
+src/shared/settings/schema.mjs
+package-lock.json
+*.min.js
+*.min.mjs
+*.min.cjs

@@ -1,0 +1,10 @@
+abc2svg Scc1t2 sound samples
+
+Files: third_party/abc2svg/Scc1t2/*
+Upstream abc2svg credits HammerSound as the source:
+http://www.ibiblio.org/thammer/HammerSound/localfiles/soundfonts/
+
+The abc2svg core is LGPL-3.0-or-later, but the vendored tree does not contain a
+separate license for these sample files. Their license/provenance is unresolved.
+Treat this as an open compliance item; do not represent the samples as LGPL or
+GPLv3-clean until upstream confirms.

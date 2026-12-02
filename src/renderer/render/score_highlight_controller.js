@@ -86,16 +86,9 @@ function createScoreHighlightController({
     return Number.isFinite(v) ? v : null;
   }
 
-  function rectsOverlap(aTop, aBottom, bTop, bBottom) {
-    const top = Math.max(aTop, bTop);
-    const bottom = Math.min(aBottom, bBottom);
-    return bottom > top ? (bottom - top) : 0;
-  }
-
   function findNearestBarElForNote(noteEl) {
     if (!noteEl || !getOutElement()) return null;
-    const svg = noteEl.ownerSVGElement;
-    if (!svg) return null;
+    if (!noteEl.ownerSVGElement) return null;
     const nx = getRectAttr(noteEl, "x");
     const ny = getRectAttr(noteEl, "y");
     const nh = getRectAttr(noteEl, "height");
@@ -104,24 +97,16 @@ function createScoreHighlightController({
     const noteBottom = ny + nh;
     const noteX = nx + (getRectAttr(noteEl, "width") || 0) * 0.5;
 
-    const barEls = Array.from(svg.querySelectorAll(".bar-hl"));
     let best = null;
     let bestScore = Number.POSITIVE_INFINITY;
-    for (const el of barEls) {
-      const by = getRectAttr(el, "y");
-      const bh = getRectAttr(el, "height");
-      const bx = getRectAttr(el, "x");
-      const bw = getRectAttr(el, "width");
-      if (by == null || bh == null || bx == null) continue;
-      const overlap = rectsOverlap(noteTop, noteBottom, by, by + bh);
-      if (overlap <= 0) continue;
-      const barX = (bw != null && bw > 0) ? (bx + bw / 2) : bx;
+    for (const rect of getBarRectsInBand(noteTop, noteBottom)) {
+      const barX = rect.w > 0 ? (rect.x + rect.w / 2) : rect.x;
       const dx = Math.abs(barX - noteX);
-      const dy = Math.abs(by - noteTop);
+      const dy = Math.abs(rect.y - noteTop);
       const score = dx + dy * 0.25;
       if (score < bestScore) {
         bestScore = score;
-        best = el;
+        best = rect.el;
       }
     }
     return best;
@@ -146,28 +131,20 @@ function createScoreHighlightController({
     if (noteX == null) return false;
     const noteCenterX = noteX + noteW * 0.5;
 
-    const barsOnLine = Array.from(svg.querySelectorAll(".bar-hl")).map((el) => {
-      const x = getRectAttr(el, "x");
-      const w = getRectAttr(el, "width");
-      const y = getRectAttr(el, "y");
-      const h = getRectAttr(el, "height");
-      if (x == null || y == null || h == null) return null;
-      const overlap = rectsOverlap(bandTop, bandBottom, y, y + h);
-      if (overlap <= 0) return null;
-      const xCenter = (w != null && w > 0) ? (x + w / 2) : x;
-      return { el, x, xCenter, y, h };
-    }).filter(Boolean);
+    const barsOnLine = getBarRectsInBand(bandTop, bandBottom).map((rect) => ({
+      el: rect.el,
+      x: rect.x,
+      xCenter: rect.w > 0 ? (rect.x + rect.w / 2) : rect.x,
+      y: rect.y,
+      h: rect.h,
+    }));
 
-    const notesOnLine = Array.from(svg.querySelectorAll(".note-hl")).map((el) => {
-      const x = getRectAttr(el, "x");
-      const y = getRectAttr(el, "y");
-      const w = getRectAttr(el, "width");
-      const h = getRectAttr(el, "height");
-      if (x == null || y == null || w == null || h == null) return null;
-      const overlap = rectsOverlap(bandTop, bandBottom, y, y + h);
-      if (overlap <= 0) return null;
-      return { x, y, w, h };
-    }).filter(Boolean);
+    const notesOnLine = getNoteRectsInBand(bandTop, bandBottom).map((rect) => ({
+      x: rect.x,
+      y: rect.y,
+      w: rect.w,
+      h: rect.h,
+    }));
 
     let lineMinX = null;
     let lineMaxX = null;
@@ -220,17 +197,10 @@ function createScoreHighlightController({
     if (!editorView) return false;
     const editorText = editorView.state.doc.toString();
     const measure = findMeasureRangeAt(editorText, editorOffset);
-    const barEls = measure ? Array.from(out.querySelectorAll(".bar-hl")) : [];
-    if (measure && barEls.length) {
+    if (measure) {
       const start = mapEditorOffsetToRenderIdx(measure.start);
       const end = mapEditorOffsetToRenderIdx(measure.end);
-      const hits = barEls.filter((el) => {
-        const s = Number(el.dataset && el.dataset.start);
-        const e = Number(el.dataset && el.dataset.end);
-        if (!Number.isFinite(s)) return false;
-        const stop = Number.isFinite(e) ? e : s + 1;
-        return s < end && stop > start;
-      });
+      const hits = findBarElementsInRenderRange(start, end);
       if (hits.length) {
         clearSvgFollowBarHighlight();
         lastSvgFollowBarEls = hits;
@@ -313,12 +283,35 @@ function createScoreHighlightController({
     return null;
   }
 
+  function readHighlightRect(el) {
+    const x = getRectAttr(el, "x");
+    const y = getRectAttr(el, "y");
+    const h = getRectAttr(el, "height");
+    if (x == null || y == null || h == null) return null;
+    const w = getRectAttr(el, "width");
+    const start = Number(el.dataset && el.dataset.start);
+    const stop = Number(el.dataset && el.dataset.end);
+    return {
+      el,
+      x,
+      y,
+      w: w == null ? 0 : w,
+      h,
+      start: Number.isFinite(start) ? start : null,
+      stop: Number.isFinite(stop) ? stop : start,
+    };
+  }
+
+  // One geometry snapshot per render: the follow highlight used to re-read every
+  // bar and note attribute on each playhead update (O(N) per update). The rects
+  // are static for a given render, so they are read once and band-searched.
   function buildNoteHighlightIndexCache() {
     if (noteHighlightIndexCache) return noteHighlightIndexCache;
     const out = getOutElement();
     if (!out) return null;
     const map = new Map();
     const idxs = [];
+    const noteRects = [];
     const els = out.querySelectorAll(".note-hl");
     for (const el of Array.from(els || [])) {
       const idx = extractRenderIdxFromElementClass(el);
@@ -328,10 +321,98 @@ function createScoreHighlightController({
         idxs.push(idx);
       }
       map.get(idx).push(el);
+      const rect = readHighlightRect(el);
+      if (rect) noteRects.push(rect);
     }
     idxs.sort((a, b) => a - b);
-    noteHighlightIndexCache = { map, idxs };
+    const barsInOrder = Array.from(out.querySelectorAll(".bar-hl"))
+      .map(readHighlightRect)
+      .filter(Boolean);
+    const barsByY = barsInOrder.slice().sort((a, b) => a.y - b.y);
+    const notesByY = noteRects.slice().sort((a, b) => a.y - b.y);
+    const rangesUsable = barsInOrder.every((rect, index) => (
+      Number.isFinite(rect.start)
+      && Number.isFinite(rect.stop)
+      && (index === 0
+        || (rect.start >= barsInOrder[index - 1].start && rect.stop >= barsInOrder[index - 1].stop))
+    ));
+    noteHighlightIndexCache = {
+      map,
+      idxs,
+      barsInOrder,
+      barsByY,
+      notesByY,
+      barsOrdered: rangesUsable,
+      barMaxH: barsByY.reduce((max, rect) => Math.max(max, rect.h), 0),
+      noteMaxH: notesByY.reduce((max, rect) => Math.max(max, rect.h), 0),
+    };
     return noteHighlightIndexCache;
+  }
+
+  // Elements overlapping [bandTop, bandBottom] have y in (bandTop - maxH, bandBottom),
+  // so a binary search over the y-sorted list plus an exact overlap check is enough.
+  function rectsInBand(list, maxHeight, bandTop, bandBottom) {
+    if (!Array.isArray(list) || !list.length) return [];
+    const minY = bandTop - Math.max(0, maxHeight);
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid].y <= minY) lo = mid + 1;
+      else hi = mid;
+    }
+    const hits = [];
+    for (let i = lo; i < list.length; i += 1) {
+      const rect = list[i];
+      if (rect.y >= bandBottom) break;
+      if (rect.y + rect.h <= bandTop) continue;
+      hits.push(rect);
+    }
+    return hits;
+  }
+
+  // Bars are painted in document order with monotonic [start, stop) ranges, so the
+  // overlapping set is a contiguous slice (two binary searches). If a render does
+  // not satisfy that assumption, fall back to the exact linear filter.
+  function findBarElementsInRenderRange(renderStart, renderEnd) {
+    const start = Number(renderStart);
+    const end = Number(renderEnd);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return [];
+    const cache = buildNoteHighlightIndexCache();
+    if (!cache || !cache.barsInOrder.length) return [];
+    const bars = cache.barsInOrder;
+    if (!cache.barsOrdered) {
+      return bars
+        .filter((rect) => Number.isFinite(rect.start) && rect.start < end && rect.stop > start)
+        .map((rect) => rect.el);
+    }
+    let lo = 0;
+    let hi = bars.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (bars[mid].stop > start) hi = mid;
+      else lo = mid + 1;
+    }
+    const first = lo;
+    let hiEnd = bars.length;
+    while (lo < hiEnd) {
+      const mid = (lo + hiEnd) >> 1;
+      if (bars[mid].start >= end) hiEnd = mid;
+      else lo = mid + 1;
+    }
+    const hits = [];
+    for (let i = first; i < lo; i += 1) hits.push(bars[i].el);
+    return hits;
+  }
+
+  function getBarRectsInBand(bandTop, bandBottom) {
+    const cache = buildNoteHighlightIndexCache();
+    return cache ? rectsInBand(cache.barsByY, cache.barMaxH, bandTop, bandBottom) : [];
+  }
+
+  function getNoteRectsInBand(bandTop, bandBottom) {
+    const cache = buildNoteHighlightIndexCache();
+    return cache ? rectsInBand(cache.notesByY, cache.noteMaxH, bandTop, bandBottom) : [];
   }
 
   function queryNoteHighlightElementsByRenderIdx(renderIdx) {

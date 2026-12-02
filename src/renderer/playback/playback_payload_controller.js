@@ -49,34 +49,76 @@ function createPlaybackPayloadController({
       : "playbeats:off";
   }
 
+  function getPlaybackFlags() {
+    const scopedOptions = selectionRuntime.getScopedOptions();
+    return {
+      skipDrums: Boolean(selectionRuntime.getSkipDrumsOnce())
+        || (scopedOptions ? !scopedOptions.allowMidiDrums : false),
+      skipGchords: transport.playbackSkipGchordsOnce === true
+        || (scopedOptions ? Boolean(scopedOptions.muteGchords) : false),
+      ignoreRepeats: transport.playbackIgnoreRepeatsOnce === true,
+    };
+  }
+
+  function payloadModeKey(tuneText) {
+    const repeatsFlag = getExpandRepeats() ? "exp:on" : "exp:off";
+    return `payload|||${String(tuneText || "")}|||0|||${repeatsFlag}`;
+  }
+
+  // Single source of truth for the text that is about to be played and for the
+  // key attached to it. The payload controller used to store an eight-field key
+  // while the start controller compared a four-field key built from sanitized
+  // text, so `canReuse` was always false and every Play re-parsed the tune.
+  function buildPlaybackDocument() {
+    const tuneText = getEditorText();
+    const flags = getPlaybackFlags();
+    const expandRepeats = getExpandRepeats();
+    const prefixPayload = buildHeaderPrefix(isChordProActive() ? "" : getActiveEntryHeader(), false, tuneText);
+    const composedText = composeHeaderPrefixPayload(prefixPayload, tuneText);
+    const injected = flags.skipGchords
+      ? { changed: false, text: composedText, offsetDelta: 0 }
+      : injectGchordOn(composedText, prefixPayload.offset || 0);
+    const previewText = normalizeReadableMidiDrumsForPlayback(
+      normalizeBlankLinesForPlayback(
+        normalizeDollarLineBreaksForPlayback(injected && injected.changed ? injected.text : composedText)
+      )
+    );
+    const nativePlaybeatsKey = getNativePlaybeatsCacheKey();
+    const key = [
+      previewText,
+      prefixPayload.offset || 0,
+      expandRepeats ? "exp:on" : "exp:off",
+      "drums:native",
+      flags.skipDrums ? "skipdrums:on" : "skipdrums:off",
+      flags.skipGchords ? "gchords:off" : "gchords:on",
+      flags.ignoreRepeats ? "ignore:on" : "ignore:off",
+      nativePlaybeatsKey,
+    ].join("|||");
+    return {
+      key,
+      text: previewText,
+      offset: prefixPayload.offset || 0,
+      prefixPayload,
+      expandRepeats,
+      skipDrums: flags.skipDrums,
+      skipGchords: flags.skipGchords,
+      ignoreRepeats: flags.ignoreRepeats,
+      nativePlaybeatsKey,
+    };
+  }
+
   function getPlaybackSourceKey() {
     if (isChordProActive() && isChordProFullView()) return "chordpro-full";
     if (isChordProActive() && !chordProHasBlocks()) return "chordpro-empty";
-    const tuneText = getEditorText();
     if (isPayloadMode()) {
-      const offset = 0;
-      const expandRepeats = getExpandRepeats();
-      const repeatsFlag = expandRepeats ? "exp:on" : "exp:off";
+      const tuneText = getEditorText();
       if (isPlaybackPayloadView()) {
-        return `payloadFinal|||${String(tuneText || "")}|||${offset}|||${repeatsFlag}`;
+        const repeatsFlag = getExpandRepeats() ? "exp:on" : "exp:off";
+        return `payloadFinal|||${String(tuneText || "")}|||0|||${repeatsFlag}`;
       }
-      const preparedText = normalizeBlankLinesForPlayback(
-        normalizeDollarLineBreaksForPlayback(String(tuneText || ""))
-      );
-      const sanitized = sanitizeAbcForPlayback(preparedText);
-      return `payload|||${sanitized.text}|||${offset}|||${repeatsFlag}`;
+      return payloadModeKey(tuneText);
     }
-    const prefixPayload = buildHeaderPrefix(isChordProActive() ? "" : getActiveEntryHeader(), false, tuneText);
-    const baseText = composeHeaderPrefixPayload(prefixPayload, tuneText);
-    const injected = injectGchordOn(baseText, prefixPayload.offset || 0);
-    const gchordText = injected && injected.changed ? injected.text : baseText;
-    const preparedText = normalizeBlankLinesForPlayback(
-      normalizeDollarLineBreaksForPlayback(gchordText)
-    );
-    const sanitized = sanitizeAbcForPlayback(preparedText);
-    const expandRepeats = getExpandRepeats();
-    const repeatsFlag = expandRepeats ? "exp:on" : "exp:off";
-    return `${sanitized.text}|||${prefixPayload.offset || 0}|||${repeatsFlag}|||${getNativePlaybeatsCacheKey()}`;
+    return buildPlaybackDocument().key;
   }
 
   function getPlaybackPayload() {
@@ -88,10 +130,7 @@ function createPlaybackPayloadController({
     }
     const tuneText = getEditorText();
     const lineOffsetBase = isChordProActive() ? 0 : null;
-    const scopedOptions = selectionRuntime.getScopedOptions();
-    const skipDrums = selectionRuntime.getSkipDrumsOnce() || (scopedOptions ? !Boolean(scopedOptions.allowMidiDrums) : false);
-    const skipGchords = transport.playbackSkipGchordsOnce === true || (scopedOptions ? Boolean(scopedOptions.muteGchords) : false);
-    const ignoreRepeats = transport.playbackIgnoreRepeatsOnce === true;
+    const { skipDrums, skipGchords, ignoreRepeats } = getPlaybackFlags();
 
     if (isPayloadMode()) {
       if (isPlaybackPayloadView()) {
@@ -99,8 +138,7 @@ function createPlaybackPayloadController({
       }
       const offset = 0;
       const expandRepeats = getExpandRepeats();
-      const repeatsFlag = expandRepeats ? "exp:on" : "exp:off";
-      const sourceKey = `payload|||${String(tuneText || "")}|||${offset}|||${repeatsFlag}`;
+      const sourceKey = payloadModeKey(tuneText);
       const cached = transport.getCachedPayload(sourceKey);
       if (cached) return { text: cached.text, offset: cached.offset };
 
@@ -143,23 +181,12 @@ function createPlaybackPayloadController({
       };
     }
 
-    const prefixPayload = buildHeaderPrefix(isChordProActive() ? "" : getActiveEntryHeader(), false, tuneText);
-    const baseText = composeHeaderPrefixPayload(prefixPayload, tuneText);
-    const gchordPreview = skipGchords ? { changed: false, text: baseText } : injectGchordOn(baseText, prefixPayload.offset || 0);
-    const gchordPreviewText = (gchordPreview && gchordPreview.changed) ? gchordPreview.text : baseText;
-    const previewText = normalizeReadableMidiDrumsForPlayback(
-      normalizeBlankLinesForPlayback(normalizeDollarLineBreaksForPlayback(gchordPreviewText))
-    );
-    const expandRepeats = getExpandRepeats();
-    const repeatsFlag = expandRepeats ? "exp:on" : "exp:off";
-    const drumsFlag = "drums:native";
-    const skipDrumsFlag = skipDrums ? "skipdrums:on" : "skipdrums:off";
-    const gchordFlag = skipGchords ? "gchords:off" : "gchords:on";
-    const ignoreFlag = ignoreRepeats ? "ignore:on" : "ignore:off";
-    const sourceKey = `${previewText}|||${prefixPayload.offset || 0}|||${repeatsFlag}|||${drumsFlag}|||${skipDrumsFlag}|||${gchordFlag}|||${ignoreFlag}|||${getNativePlaybeatsCacheKey()}`;
+    const document = buildPlaybackDocument();
+    const prefixPayload = document.prefixPayload;
+    const sourceKey = document.key;
+    const lineOffset = isChordProActive() ? countLinesForPrefix(prefixPayload.text) + (lineOffsetBase || 0) : null;
     const cached = transport.getCachedPayload(sourceKey);
     if (cached) {
-      const lineOffset = isChordProActive() ? countLinesForPrefix(prefixPayload.text) + (lineOffsetBase || 0) : null;
       return {
         text: cached.text,
         offset: cached.offset,
@@ -191,13 +218,13 @@ function createPlaybackPayloadController({
     const meterWarn = detectMeterMismatchInBarlines(payload.text);
     transport.recordMeterMismatchWarning(meterWarn);
     if (meterWarn && lastMeterMismatchToastKey !== sourceKey) {
-      showToast(`Meter mismatch: ${meterWarn.detail}`, 5200);
+      showToast(`Meter mismatch: ${meterWarn.detail}`, { level: "warn", durationMs: 5200 });
       lastMeterMismatchToastKey = sourceKey;
     }
     const repeatShortBarWarn = detectRepeatMarkerAfterShortBar(payload.text);
     transport.recordRepeatShortBarWarning(repeatShortBarWarn);
     if (repeatShortBarWarn && lastRepeatShortBarToastKey !== sourceKey) {
-      showToast(`Repeat may be wrong: ${repeatShortBarWarn.detail}`, 5600);
+      showToast(`Repeat may be wrong: ${repeatShortBarWarn.detail}`, { level: "warn", durationMs: 5600 });
       lastRepeatShortBarToastKey = sourceKey;
     }
 
@@ -205,7 +232,7 @@ function createPlaybackPayloadController({
     transport.setPayloadMeta();
     if (skipDrums) payload = { text: neutralizeMidiDrumDirectivesForPlayback(payload.text), offset: payload.offset };
     if (ignoreRepeats) payload = { text: stripRepeatsLengthSafe(payload.text), offset: payload.offset };
-    if (expandRepeats) payload = { text: expandRepeatsForPlayback(payload.text), offset: payload.offset };
+    if (document.expandRepeats) payload = { text: expandRepeatsForPlayback(payload.text), offset: payload.offset };
     const nativePlaybeats = configureNativePlaybeats(payload.text, {
       enabled: transport.nativePlaybeatsEligible,
       measures: transport.nativePlaybeatsRequestedMeasures,
@@ -220,7 +247,6 @@ function createPlaybackPayloadController({
       nativePlaybeats,
     });
     assertCleanAbcText(payload.text, "playback payload");
-    const lineOffset = isChordProActive() ? countLinesForPrefix(prefixPayload.text) + (lineOffsetBase || 0) : null;
     return { ...payload, lineOffset, nativePlaybeats };
   }
 

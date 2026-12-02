@@ -51,6 +51,7 @@ function createRawModeFeature({
   setDirtyIndicator = () => {},
   ensureSafeToAbandonCurrentDoc = async () => true,
   ensureSafeToEnterRaw = null,
+  normalizeCleanStateBeforeRaw = null,
   confirmUnsavedChanges = async () => "cancel",
   setTuneMetaText = () => {},
   buildTuneMetaLabel = () => "",
@@ -253,7 +254,9 @@ function createRawModeFeature({
       }
       const fullText = String(readRes.data || "");
 
-      try { await normalizeCleanStateBeforeRaw(filePath, fullText); } catch {}
+      if (typeof normalizeCleanStateBeforeRaw === "function") {
+        try { await normalizeCleanStateBeforeRaw(filePath, fullText); } catch {}
+      }
       const ok = typeof ensureSafeToEnterRaw === "function"
         ? await ensureSafeToEnterRaw(filePath, "switching to raw mode")
         : await ensureSafeToAbandonCurrentDoc("switching to raw mode");

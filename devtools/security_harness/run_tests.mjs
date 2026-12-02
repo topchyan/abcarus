@@ -168,6 +168,7 @@ for (const channel of [
   "library:parse-file",
   "templates:open-file",
   "chordpro:pdf",
+  "set-list-sync:publish",
 ]) {
   const handlerStart = ipcSource.indexOf(`ipcMain.handle("${channel}"`);
   assert.ok(handlerStart >= 0, `${channel} handler is missing`);
@@ -194,6 +195,81 @@ for (const channel of [
 }
 assert.match(ipcSource, /^\s{2,}pathGuard,\s*$/m, "ipc must receive the path guard");
 
+// Renderer-supplied paths stay guarded even when a main-side store does the write.
+// The Set List sync store writes its target with plain fs (mkdir + rename), so the
+// IPC handler must run the guard itself.
+assert.match(
+  ipcSource,
+  /set-list-sync:publish[\s\S]{0,700}guardedPath\(requestedPath\)/,
+  "set-list-sync:publish must validate the renderer-supplied file path",
+);
+assert.match(
+  ipcSource,
+  /set-list-sync:list[\s\S]{0,900}grantSync\(entryPath\)/,
+  "set-list-sync:list must grant synced Set List files so they can be opened",
+);
+assert.match(
+  ipcSource,
+  /templates:pick-folder[\s\S]{0,1800}pathGuard\.addRoot\(selected\)/,
+  "choosing a Templates folder must grant it immediately",
+);
+
+// Scanning is a read of an already-trusted folder: it must not add the renderer's
+// root to the allowlist (that would let a compromised renderer grant itself "/").
+assert.doesNotMatch(
+  ipcSource,
+  /library:scan[\s\S]{0,600}addRoot\(/,
+  "library:scan must not widen the file allowlist",
+);
+assert.match(
+  ipcSource,
+  /library:scan[\s\S]{0,600}guardedPath\(rootDir\)/,
+  "library:scan must validate the folder it scans",
+);
+assert.match(
+  ipcSource,
+  /library:scan-discover[\s\S]{0,600}guardedPath\(rootDir\)/,
+  "library:scan-discover must validate the folder it scans",
+);
+assert.match(
+  ipcSource,
+  /mobile-library:share[\s\S]{0,600}guardedPath\(rootDir\)/,
+  "mobile-library:share must validate the root it shares",
+);
+
+// Recent entries are granted again at startup, so they must never be recorded for
+// a path the renderer was not already allowed to touch.
+assert.match(
+  ipcSource,
+  /async function rememberRecentPath[\s\S]{0,500}guardedPath\(raw\)/,
+  "recent entries must be validated before they are granted",
+);
+for (const channel of ["recent:add", "recent:file", "recent:folder"]) {
+  const start = ipcSource.indexOf(`ipcMain.handle("${channel}"`);
+  assert.ok(start >= 0, `${channel} handler is missing`);
+  const slice = ipcSource.slice(start, start + 900);
+  assert.ok(slice.includes("rememberRecentPath("), `${channel} must validate before recording`);
+}
+assert.doesNotMatch(
+  ipcSource,
+  /recent:folder[\s\S]{0,700}addRootSync/,
+  "recent:folder must not widen the allowlist",
+);
+
+// Changing a path-bearing setting must refresh the guard, otherwise the new folder
+// only works after a restart (EACCES_GUARDED until then).
+assert.match(
+  mainSource,
+  /refreshPathGuardForSettings\(patch\)/,
+  "updateSettings must refresh file access grants",
+);
+for (const key of ["templatesFolder", "mobileSetListFolder", "soundfontPaths"]) {
+  assert.ok(
+    mainSource.includes(`PATH_GRANTING_SETTINGS`) && mainSource.includes(`"${key}"`),
+    `path-granting setting ${key} must trigger a guard refresh`,
+  );
+}
+
 
 const rendererHtml = await readFile("src/renderer/index.html", "utf8");
 assert.match(rendererHtml, /script-src\s+'self'/);
@@ -207,7 +283,7 @@ const debugDumpSource = await readFile("src/renderer/app/diagnostics/debug_dump_
 assert.match(debugDumpSource, /privacyNotice:/);
 
 const releaseWorkflow = await readFile(".github/workflows/release-assets.yml", "utf8");
-assert.match(releaseWorkflow, /^permissions:\n  contents: read$/m);
-assert.match(releaseWorkflow, /^  publish-release:[\s\S]*?^    permissions:\n      contents: write$/m);
+assert.match(releaseWorkflow, /^permissions:\n {2}contents: read$/m);
+assert.match(releaseWorkflow, /^ {2}publish-release:[\s\S]*?^ {4}permissions:\n {6}contents: write$/m);
 
 console.log("security harness: all tests passed");

@@ -11,12 +11,8 @@ debug_dumps/
 assets/brand/
 docs/qa/
 
-# Bundled Python runtime
-third_party/python-embed/**
-!third_party/python-embed/**/
-third_party/python-embed/.cache/
-!third_party/python-embed/**/python-build-standalone.lock.json
-!third_party/python-embed/**/.gitkeep
+# Frozen import/export converters (built per platform)
+third_party/converters/*/*
 
 # Local update artifacts (never commit)
 third_party/_upd/

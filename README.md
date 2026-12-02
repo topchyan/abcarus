@@ -65,7 +65,7 @@ Linux: `chmod +x ABCarus-x86_64.AppImage && ./ABCarus-x86_64.AppImage`
 Windows: run Setup or unpack portable zip and launch `ABCarus.exe`
 macOS: mount DMG, move app to `/Applications`, launch
 
-Release builds already bundle everything needed for normal use, including the Python runtime used by MusicXML import/export.
+Release builds already bundle everything needed for normal use, including the frozen ABC↔MusicXML converters used by import/export. No Python installation is required.
 
 ## Command-line startup options
 
@@ -124,10 +124,10 @@ For contributors:
 - Install dependencies: `npm install`
 - Run the app: `npm start`
 
-Python is not required for basic editing/rendering/playback in development. It is only needed for MusicXML import/export.
-For import/export in development, install PBS runtime for your current OS:
-- Linux/macOS: `bash devtools/pbs/pbs-install-all.sh`
-- Windows: `pwsh -ExecutionPolicy Bypass -File devtools/pbs/pbs-install-all.ps1`
+Python is not required for basic editing/rendering/playback in development. MusicXML
+import/export uses frozen converter executables; build them once for your platform:
+`npm run converters:build` (needs Python 3.11+ and PyInstaller 6.22.3 on the build
+machine only). See [docs/converters.md](docs/converters.md).
 
 ### Soundfonts
 ABCarus ships only one bundled soundfont (`TimGM6mb.sf2`). Additional soundfonts are optional and installed locally. See [docs/soundfonts.md](docs/soundfonts.md).
@@ -136,7 +136,7 @@ ABCarus ships only one bundled soundfont (`TimGM6mb.sf2`). Additional soundfonts
 ABCarus ships several bundled notation/text fonts (SIL OFL 1.1) for abc2svg rendering. See [docs/notation-fonts.md](docs/notation-fonts.md) and [NOTICE.md](NOTICE.md).
 
 ### Release builds
-Release builds bundle a local Python runtime (PBS) for MusicXML import/export. See [docs/python-build-standalone.md](docs/python-build-standalone.md) and [docs/python-runtime.md](docs/python-runtime.md).
+Release builds bundle frozen `abc2xml`/`xml2abc` executables for MusicXML import/export. See [docs/converters.md](docs/converters.md).
 
 ### Core features
 
@@ -187,19 +187,21 @@ For ABC/abcm2ps directive reference (including `%%MIDI` family), see:
 
 ### Import/Export prerequisites
 
-Import/Export uses external Python converters stored under `third_party/`:
+Import/Export uses frozen converter executables built from the upstream sources under `third_party/`:
 
-- `third_party/abc2xml/abc2xml.py` (ABC → MusicXML)
-- `third_party/xml2abc/xml2abc.py` (MusicXML → ABC)
-- `third_party/midi2xml/midi2xml.py` (MIDI → MusicXML, experimental backend)
-- `third_party/midi2abc/midi2abc.mjs` (MIDI → ABC, experimental)
+- `third_party/abc2xml/abc2xml.py` → frozen `abc2xml` (ABC → MusicXML)
+- `third_party/xml2abc/xml2abc.py` → frozen `xml2abc` (MusicXML → ABC)
+- `third_party/midi2abc/midi2abc.mjs` (MIDI → ABC, pure JavaScript)
 
-By default, ABCarus prefers a bundled Python runtime (PBS). In development, install PBS with:
+End users do not need Python. For development, build the frozen converters once:
 
-- Linux/macOS: `bash devtools/pbs/pbs-install-all.sh`
-- Windows: `pwsh -ExecutionPolicy Bypass -File devtools/pbs/pbs-install-all.ps1`
+```sh
+python3 -m pip install pyinstaller==6.22.3
+npm run converters:build -- --verify
+```
 
-System Python fallback is opt-in only via `ABCARUS_ALLOW_SYSTEM_PYTHON=1`.
+`--verify` compares the frozen output with the Python source byte-for-byte. See
+[docs/converters.md](docs/converters.md) for the platform matrix and licensing.
 
 ### Platforms
 
@@ -212,7 +214,6 @@ Major third-party components used by ABCarus:
 - abc2svg — https://chiselapp.com/user/moinejf/repository/abc2svg/doc/trunk/README.md
 - abc2xml — https://wim.vree.org/svgParse/abc2xml.html
 - xml2abc — https://wim.vree.org/svgParse/xml2abc.html
-- music21 — https://github.com/cuthbertLab/music21
 - midi2abc — https://github.com/marmooo/midi2abc
 - CodeMirror — https://codemirror.net/
 - Tabulator — https://tabulator.info/
@@ -233,7 +234,6 @@ See [NOTICE.md](NOTICE.md) for licenses and attribution details.
 | Seymour Shlien | EasyABC, runabc, midiexplorer | A long-running desktop editor that shaped many real-world workflows | https://ifdo.ca/~seymour/runabc/top.html |
 | James Allwright | abcMIDI | The classic ABC→MIDI toolbox many people still rely on | https://abcmidi.sourceforge.io/ |
 | Michael Eskin | ABC Transcription Tools | A huge set of practical online helpers for everyday ABC work | https://michaeleskin.com/abctools/abctools.html |
-| cuthbertLab | music21 | MIDI parsing backend used by the optional MIDI -> MusicXML -> ABC pipeline | https://github.com/cuthbertLab/music21 |
 | marmooo | midi2abc | Practical MIDI → ABC conversion baseline used for bundled import | https://github.com/marmooo/midi2abc |
 | Paul Rosen | abcjs | One of the most common ABC renderers on the web | https://www.abcjs.net/ |
 | Johan Vromans | ChordPro | A strong song/chords world that overlaps with ABC use cases | https://www.chordpro.org/ |
@@ -255,5 +255,7 @@ These are personal sources of inspiration and gratitude, separate from the techn
 
 ABCarus source code is licensed under the MIT License.
 
-This project uses third-party components, including abc2svg (LGPL) and CodeMirror (MIT).
-See [NOTICE.md](NOTICE.md) for details.
+Third-party components remain under their respective licenses. See
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for the component registry and
+[LICENSES/](LICENSES/) for the full license texts; [NOTICE.md](NOTICE.md) contains
+the attribution notices.

@@ -145,7 +145,7 @@ root.style.setProperty = (name, value) => {
   }
   if (name === "--editor-fit-zoom") editorFitZoom = Number(value);
 };
-document.createElement = (tag) => tag === "canvas" ? {
+globalThis.document.createElement = (tag) => tag === "canvas" ? {
   getContext: () => ({
     font: "",
     measureText: (value) => ({ width: String(value).length * 10 * editorFitZoom }),

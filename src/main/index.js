@@ -566,7 +566,7 @@ function closeSplashWindow() {
 }
 
 function getDefaultSettings() {
-  // Source of truth: `src/main/settings_schema.js`.
+  // Source of truth: `src/shared/settings/schema.mjs` (via the facade in settings_schema.js).
   return getDefaultSettingsFromSchema();
 }
 
@@ -707,13 +707,9 @@ async function loadState() {
       if (!Object.prototype.hasOwnProperty.call(persistedSettings, "layoutRenderZoomHorizontal")) {
         merged.layoutRenderZoomHorizontal = merged.renderZoom;
       }
-      // Migration: old builds defaulted MIDI import backend to bundled midi2abc.
-      // If the backend was never explicitly chosen, move to auto mode.
-      if (!Object.prototype.hasOwnProperty.call(persistedSettings, "midiImportBackendSetByUser")) {
-        if (String(merged.midiImportBackend || "").trim() === "midi2abc") {
-          merged.midiImportBackend = "auto";
-        }
-      }
+      // The MIDI import backend selector is gone: ABCarus always uses the bundled JS midi2abc.
+      delete merged.midiImportBackend;
+      delete merged.midiImportBackendSetByUser;
       appState.settings = merged;
     } else {
       appState.settings = getDefaultSettings();
@@ -1863,51 +1859,6 @@ function isMissingFileError(err) {
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
-async function atomicWriteFileWithRetry(filePath, data, { attempts = 5 } = {}) {
-  const absPath = String(filePath || "");
-  if (!absPath) throw new Error("Missing file path.");
-  const dir = path.dirname(absPath);
-  const tmpPath = path.join(dir, `.${path.basename(absPath)}.${process.pid}.${Date.now()}.tmp`);
-  const backupPath = path.join(dir, `.${path.basename(absPath)}.${process.pid}.${Date.now()}.bak`);
-  await fs.promises.writeFile(tmpPath, data, "utf8");
-  let lastErr = null;
-  for (let i = 0; i < attempts; i += 1) {
-    try {
-      try {
-        await fs.promises.rename(tmpPath, absPath);
-        return;
-      } catch (e) {
-        let backedUp = false;
-        try {
-          await fs.promises.rename(absPath, backupPath);
-          backedUp = true;
-        } catch (backupErr) {
-          if (!isMissingFileError(backupErr)) throw backupErr;
-        }
-        try {
-          await fs.promises.rename(tmpPath, absPath);
-          if (backedUp) {
-            try { await fs.promises.unlink(backupPath); } catch {}
-          }
-          return;
-        } catch (replaceErr) {
-          if (backedUp) {
-            try { await fs.promises.rename(backupPath, absPath); } catch {}
-          }
-          throw replaceErr;
-        }
-      }
-    } catch (e) {
-      lastErr = e;
-      const code = e && e.code ? String(e.code) : "";
-      if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") break;
-      await new Promise((r) => setTimeout(r, 50 * (i + 1)));
-    }
-  }
-  try { await fs.promises.unlink(tmpPath); } catch {}
-  throw lastErr || new Error("Unable to write file.");
-}
-
 function applySettingsPatch(patch) {
   const next = { ...getDefaultSettings(), ...appState.settings, ...patch };
   if (patch && patch.libraryUiStateByRoot && typeof patch.libraryUiStateByRoot === "object") {
@@ -1964,17 +1915,10 @@ function applySettingsPatch(patch) {
   next.editorHelpEnabled = Boolean(next.editorHelpEnabled);
   normalizeMicrotonalSettings(next, patch);
   next.payloadModeEnabled = Boolean(next.payloadModeEnabled);
-  {
-    const rawMidiBackend = String(next.midiImportBackend || "").trim();
-    const allowed = new Set(["auto", "midi2abc", "music21-xml2abc"]);
-    next.midiImportBackend = allowed.has(rawMidiBackend) ? rawMidiBackend : "auto";
-  }
-  next.midiImportBackendSetByUser = Boolean(next.midiImportBackendSetByUser);
+  delete next.midiImportBackend;
+  delete next.midiImportBackendSetByUser;
   if (patch && Object.prototype.hasOwnProperty.call(patch, "usePortalFileDialogs")) {
     next.usePortalFileDialogsSetByUser = true;
-  }
-  if (patch && Object.prototype.hasOwnProperty.call(patch, "midiImportBackend")) {
-    next.midiImportBackendSetByUser = true;
   }
   // Errors feature is intentionally session-only and always persisted as off.
   next.errorsEnabled = false;
@@ -1995,10 +1939,34 @@ function applySettingsPatch(patch) {
   return next;
 }
 
+// Settings whose values grant filesystem access. When one changes at runtime
+// the guard must be refreshed, otherwise the newly configured folder stays
+// denied (EACCES_GUARDED) until the next restart.
+const PATH_GRANTING_SETTINGS = new Set([
+  "templatesFolder",
+  "mobileLibraryRoot",
+  "mobileSetListFolder",
+  "chordproRepoPath",
+  "soundfontPaths",
+  "libraryUiStateByRoot",
+]);
+
+async function refreshPathGuardForSettings(patch, { force = false } = {}) {
+  const changed = force || Object.keys(patch || {}).some((key) => PATH_GRANTING_SETTINGS.has(key));
+  if (!changed) return;
+  try {
+    await primePathGuard();
+  } catch (error) {
+    // A malformed path must never block saving settings; it simply stays denied.
+    console.warn("Unable to refresh file access grants:", error && error.message ? error.message : error);
+  }
+}
+
 async function updateSettings(patch) {
   const previous = appState.settings || getDefaultSettings();
   const sharingInfo = mobileLibraryServer.info();
   const next = applySettingsPatch(patch);
+  await refreshPathGuardForSettings(patch);
   const sharingConfigChanged = Boolean(patch) && (
     Object.prototype.hasOwnProperty.call(patch, "mobileLibraryPort")
     || Object.prototype.hasOwnProperty.call(patch, "mobileLibraryCode")
@@ -2045,6 +2013,7 @@ async function importProfileSnapshot(document) {
   appState.windowState = normalizeWindowState(known.windowState);
   appState.settings = getDefaultSettings();
   const settings = applySettingsPatch(known.settings && typeof known.settings === "object" ? known.settings : {});
+  await refreshPathGuardForSettings(null, { force: true });
   await saveState();
   refreshMenu();
   return settings;
@@ -3073,8 +3042,11 @@ async function createWindow() {
     if (UI_SMOKE_HIDDEN_ENABLED) {
       // Chromium only produces representative layout geometry for a shown window.
       // Keep smoke runs invisible and non-interactive while still exercising that path.
+      // Linux ignores setOpacity(), so the window is also parked off-screen;
+      // otherwise every harness run flashes an empty rectangle on the desktop.
       try { win.setOpacity(0); } catch {}
       try { win.setSkipTaskbar(true); } catch {}
+      try { win.setPosition(-32000, -32000); } catch {}
       try { win.showInactive(); } catch {}
       closeSplashWindow();
       return;
@@ -3193,7 +3165,10 @@ async function createWindow() {
     }
   });
   win.on("close", (e) => {
-    try { captureWindowState(win); } catch {}
+    // Smoke windows are parked off-screen; never persist that geometry.
+    if (!UI_SMOKE_HIDDEN_ENABLED) {
+      try { captureWindowState(win); } catch {}
+    }
     if (UI_SMOKE_EXTERNAL_ENABLED) {
       isQuitting = true;
       return;

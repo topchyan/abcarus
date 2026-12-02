@@ -17,7 +17,6 @@ Regularly used script/tool components:
 - `third_party/abc2svg/` (renderer + playback engine)
 - `third_party/abc2xml/abc2xml.py` (ABC → MusicXML)
 - `third_party/xml2abc/xml2abc.py` (MusicXML → ABC)
-- `third_party/midi2xml/midi2xml.py` (+ `requirements.txt`) (MIDI → MusicXML, experimental)
 - `third_party/midi2abc/midi2abc.mjs` (MIDI → ABC, experimental)
 
 Other vendored assets (CodeMirror, Tabulator, SF2, fonts) should still be reviewed, but they are typically lower risk.
@@ -56,6 +55,23 @@ To apply a vetted upgrade into `third_party/abc2svg/` (Linux/macOS only; require
 
 Outputs are written to `kitchen/third-party-reviews/` by default (not committed).
 
+### Converter-specific update path
+
+For `abc2xml` and `xml2abc`, do not copy the new `.py` files by hand. Use the
+gated updater described in [docs/converters.md](converters.md):
+
+```sh
+npm run converters:update -- --archive <path|https-url>   # dry run
+npm run converters:update -- --archive <path|https-url> --apply
+npm run converters:build -- --verify
+npm run converters:goldens:check
+```
+
+The updater refuses version rollbacks and non-LGPL sources, and it updates
+`third_party/converters/sources.lock.json`. If `converters:goldens:check` shows
+a behavior change, review it before accepting with
+`npm run converters:goldens:update`.
+
 ### 3) Review checklist (what to look for)
 
 For each component:
@@ -80,7 +96,7 @@ Minimum:
 - Open a known-heavy ABC file and confirm render/playback works.
 - Confirm the default soundfont loads (no infinite "Loading…") and playback produces audible notes.
 - Re-run the known problematic debug dumps for repeats/meter changes.
-- Import/export via MusicXML using the bundled Python runtime (PBS).
+- Import/export via MusicXML using the frozen `abc2xml`/`xml2abc` executables (`npm run converters:build -- --verify`).
 
 Harnesses:
 - `npm run test:transpose`

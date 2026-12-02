@@ -1,0 +1,12 @@
+# Keep all tracked text files LF on every platform.
+* text=auto eol=lf
+
+# Converter sources are hashed byte-for-byte in sources.lock.json.
+third_party/abc2xml/abc2xml.py text eol=lf
+third_party/xml2abc/xml2abc.py text eol=lf
+
+# Golden outputs are compared byte-for-byte; keep LF on every platform.
+devtools/converters_harness/golden/** text eol=lf
+
+# Keep test sources LF so prettier --check is stable on Windows.
+tests/** text eol=lf

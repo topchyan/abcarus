@@ -105,7 +105,7 @@ function createPlaybackPrepareController({
         playbackParseErrorToastShown = true;
         scheduleAutoDump("playback-parse-error", entry && entry.message ? entry.message : String(message || ""));
         if (windowRef.__abcarusDebugPlayback || windowRef.__abcarusDebugDrums) {
-          showToast("Playback parse error (see debug dump).", 3200);
+          showToast("Playback parse error (see debug dump).", { level: "error", durationMs: 3200 });
         }
       }
       if (/Not enough measure bars for lyric line/i.test(entry.message)) return;
@@ -127,7 +127,7 @@ function createPlaybackPrepareController({
     const playbackPayload = getPlaybackPayload();
     if (!playbackPayload || playbackPayload.empty || !String(playbackPayload.text || "").trim()) {
       setStatus("Ready");
-      showToast("No ABC block to play.", 2200);
+      showToast("No ABC block to play.", { level: "warn", durationMs: 2200 });
       return p;
     }
     transport.nativePlaybeatsActive = Boolean(playbackPayload.nativePlaybeats && playbackPayload.nativePlaybeats.active);

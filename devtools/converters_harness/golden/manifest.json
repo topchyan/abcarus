@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-02T16:17:19.594Z",
+  "sources": {
+    "abc2xml": {
+      "version": "268",
+      "sha256": "76cd2c5c4fc44b28ab2ce923f196d23d09b93fcefa8cfa90a10754d38e15b56e"
+    },
+    "xml2abc": {
+      "version": "177",
+      "sha256": "6957bd88cdeedafa7a7cc5e2eec3f3ffc6449ef84e5337c46f0aa673f83725b4"
+    }
+  },
+  "fixtures": [
+    "basic.abc",
+    "microtones.abc",
+    "crlf.abc",
+    "multitune.abc"
+  ]
+}

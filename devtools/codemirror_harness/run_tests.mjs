@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -27,7 +28,7 @@ async function fileContains(filePath, needle) {
 }
 
 async function importAsEsmViaTmp(filePath, tmpName) {
-  const tmpPath = path.resolve("/tmp", tmpName);
+  const tmpPath = path.join(os.tmpdir(), tmpName);
   await fs.copyFile(filePath, tmpPath);
   return import(pathToFileURL(tmpPath).href);
 }
@@ -45,7 +46,7 @@ function assertExports(mod, required) {
 
 async function buildToTmp(repoRoot, outName) {
   const buildScript = path.resolve(repoRoot, "scripts", "codemirror", "build.mjs");
-  const outPath = path.resolve("/tmp", outName);
+  const outPath = path.join(os.tmpdir(), outName);
   await execFileAsync(process.execPath, [buildScript, "--out", outPath], { cwd: repoRoot });
   return outPath;
 }

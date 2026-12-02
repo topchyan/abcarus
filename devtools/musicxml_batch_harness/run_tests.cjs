@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 const assert = require("node:assert/strict");
-const path = require("node:path");
-const {
-  convertAbcBatchToMusicXml,
-  stripBatchOutputArgs,
-} = require("../../src/main/conversion/backends/abc2xml");
+const { stripBatchOutputArgs } = require("../../src/main/conversion/backends/abc2xml");
+const { resolveConverterPath } = require("../../src/main/conversion/converters");
 
 async function main() {
   assert.deepEqual(
@@ -12,9 +9,18 @@ async function main() {
     ["-r", "--mus53"],
   );
 
+  let converterPath;
+  try {
+    converterPath = resolveConverterPath("abc2xml");
+  } catch (error) {
+    if (process.env.ABCARUS_REQUIRE_CONVERTERS === "1") throw error;
+    console.log("musicxml batch harness: skipped (frozen abc2xml is not built)");
+    return;
+  }
+
+  const { convertAbcBatchToMusicXml } = require("../../src/main/conversion/backends/abc2xml");
   const result = await convertAbcBatchToMusicXml({
-    python: process.env.PYTHON || "python3",
-    scriptPath: path.resolve(__dirname, "../../third_party/abc2xml/abc2xml.py"),
+    converterPath,
     items: [
       { abcText: "%%scale 0.8\nX:1\nT:First tune\nM:4/4\nL:1/4\nK:C\nCDEF|\n" },
       { abcText: "%%scale 0.9\nX:1\nT:Second tune\nM:4/4\nL:1/4\nK:G\nGABc|\n" },

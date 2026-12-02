@@ -26,7 +26,7 @@ function formatAboutInfo(info) {
     (info.xdgCurrentDesktop || info.desktopSession || info.desktop) ? `Desktop: ${info.xdgCurrentDesktop || info.desktopSession || info.desktop}` : "",
     (info.waylandDisplay || info.display) ? `Display: ${(info.waylandDisplay ? `wayland:${info.waylandDisplay}` : "")}${(info.waylandDisplay && info.display) ? " " : ""}${(info.display ? `x11:${info.display}` : "")}` : "",
     (info.lcAll || info.lang) ? `Locale: ${info.lcAll || info.lang}` : "",
-    info.pythonVersion ? `Python: ${info.pythonVersion}` : "",
+    info.convertersVersion ? `Converters: ${info.convertersVersion}` : "",
   ].filter(Boolean).join("\n");
 }
 

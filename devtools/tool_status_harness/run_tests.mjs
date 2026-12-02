@@ -25,11 +25,26 @@ function healthyTools(overrides = {}) {
   return {
     abc2xml: { ok: true },
     xml2abc: { ok: true },
-    midi2xml: { ok: true },
     midi2abc: { ok: true },
-    python: { ok: true },
     ...overrides,
   };
+}
+
+{
+  const element = createElement();
+  const toasts = [];
+  const controller = createToolStatusController({
+    element,
+    api: {
+      checkConversionTools: async () => ({ ok: true, tools: healthyTools() }),
+    },
+    showToast: (message) => toasts.push(message),
+  });
+
+  await controller.check();
+  assert.equal(element.style.display, "none", "healthy converters must not show a warning");
+  assert.equal(element.textContent, "");
+  assert.deepEqual(toasts, []);
 }
 
 {
@@ -41,7 +56,7 @@ function healthyTools(overrides = {}) {
       checkConversionTools: async () => ({
         ok: true,
         tools: healthyTools({
-          midi2xml: { ok: false, error: "midi2xml runtime check failed." },
+          abc2xml: { ok: false, error: "Converter not found." },
         }),
       }),
     },
@@ -49,9 +64,10 @@ function healthyTools(overrides = {}) {
   });
 
   await controller.check();
-  assert.equal(element.style.display, "none", "optional midi2xml failure must not show a global warning");
-  assert.equal(element.textContent, "");
-  assert.deepEqual(toasts, []);
+  assert.equal(element.style.display, "");
+  assert.equal(element.textContent, "Missing tools: abc2xml");
+  assert.match(element.title, /Converter not found/);
+  assert.deepEqual(toasts, ["Missing tools: abc2xml"]);
 }
 
 {

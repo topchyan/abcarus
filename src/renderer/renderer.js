@@ -168,6 +168,7 @@ import { createFileOperationGuard } from "./app/document/file_operation_guard.js
 import { createSettingsDomain } from "./app/ui/settings_domain.js";
 import { createSettingsSnapshotStore } from "./app/ui/settings_snapshot_store.js";
 import { createMeasureNavigationController } from "./app/navigation/measure_navigation_controller.js";
+import { createScoreIndex } from "./render/score_index.js";
 import { createDocumentLifecycleController } from "./app/document/document_lifecycle_controller.js";
 import { createSaveFlowController } from "./app/document/save_flow_controller.js";
 import { resolveTuneEntry } from "./app/document/tune_entry_resolver.js";
@@ -263,7 +264,6 @@ const $libraryToolbarMenu = document.getElementById("libraryToolbarMenu");
 const $btnLibraryCatalog = document.getElementById("btnLibraryCatalog");
 const $btnCopyActiveFileTuneList = document.getElementById("btnCopyActiveFileTuneList");
 const $btnOpenFolderAsLibrary = document.getElementById("btnOpenFolderAsLibrary");
-const $btnImportBundledAbc = document.getElementById("btnImportBundledAbc");
 const $btnFileNew = document.getElementById("btnFileNew");
 const $btnFileOpen = document.getElementById("btnFileOpen");
 const $btnFileSave = document.getElementById("btnFileSave");
@@ -723,7 +723,6 @@ const payloadModeFeature = createPayloadModeFeature({
     $btnToggleLibrary,
     $btnLibraryCatalog,
     $btnOpenFolderAsLibrary,
-    $btnImportBundledAbc,
     $btnLibraryRefresh,
     $btnLibraryClearFilter,
     $btnLibraryFavorites,
@@ -784,7 +783,7 @@ const payloadModeFeature = createPayloadModeFeature({
     if (payloadModeDecorations) payloadModeDecorations.refresh();
   },
   scheduleRender: scheduleRenderNow,
-  scheduleLibraryTree: () => scheduleRenderLibraryTree(sourceFiles),
+  scheduleLibraryTree: () => scheduleRenderLibraryTree(),
   showToast,
   setStatus,
 });
@@ -813,7 +812,6 @@ const chordProFeature = createChordProFeature({
     $btnToggleLibrary,
     $btnLibraryCatalog,
     $btnOpenFolderAsLibrary,
-    $btnImportBundledAbc,
     $btnLibraryRefresh,
     $btnLibraryClearFilter,
     $btnLibraryFavorites,
@@ -2067,11 +2065,13 @@ const disclaimerController = createDisclaimerController({
 });
 disclaimerController.wire();
 const goToMeasureModalController = createGoToMeasureModalController();
+const scoreIndex = createScoreIndex();
 const measureNavigationController = createMeasureNavigationController({
   getEditorView: editorRuntime.getView,
   getEditorText: getEditorValue,
   getRenderPayload,
   getAbcCtor,
+  scoreIndex,
   neutralizeMidiDrumDirectives: neutralizeMidiDrumDirectivesForPlayback,
   mapEditorOffsetToRenderIdx,
   mapRenderIdxToEditorOffset,
@@ -3147,6 +3147,7 @@ rawModeFeature = createRawModeFeature({
   setDirtyIndicator,
   ensureSafeToAbandonCurrentDoc,
   ensureSafeToEnterRaw: rawModeEnterGuard.ensureSafeToEnterRaw,
+  normalizeCleanStateBeforeRaw: rawModeEnterGuard.normalizeCleanStateBeforeRaw,
   confirmUnsavedChanges,
   setTuneMetaText,
   buildTuneMetaLabel,
@@ -3494,40 +3495,6 @@ async function scanAndLoadLibrary() {
   return libraryShellController.scanAndLoadLibrary();
 }
 
-async function importBundledAbcCollection() {
-  if (!window.api || typeof window.api.importBundledAbcCollection !== "function") {
-    showToast("The built-in ABC collection is unavailable.", 3000);
-    return;
-  }
-  if (chordProFeature.isEnabled()) {
-    showToast("Library is disabled while editing ChordPro.", 2400);
-    return;
-  }
-  const canLeave = await ensureSafeToAbandonCurrentDoc("importing the built-in ABC collection");
-  if (!canLeave) return;
-  setStatus("Importing built-in ABC collection…");
-  const result = await window.api.importBundledAbcCollection();
-  if (!result || result.cancelled) {
-    setStatus("Ready");
-    return;
-  }
-  if (!result.ok || !result.root) {
-    const message = result && result.error ? result.error : "Unable to import the built-in ABC collection.";
-    showToast(message, 5000);
-    setStatus("Error");
-    return;
-  }
-  await loadLibraryFromFolder(result.root);
-  if (libraryRuntime.getRoot() !== result.root) {
-    showToast("The ABC collection was copied, but the Library could not open it.", 5000);
-    setStatus("Error");
-    return;
-  }
-  if (typeof window.api.addRecentFolder === "function") {
-    await window.api.addRecentFolder({ path: result.root, label: result.root });
-  }
-  showToast(`Imported ${Number(result.count) || 0} ABC files as an editable Library.`, 4200);
-}
 
 async function shareLibraryWithMobile() {
   const root = libraryRuntime.getRoot();
@@ -3622,16 +3589,12 @@ function computeMeasureStatsAt(editorText, anchorOffset) {
   return computeMeasureStatsAtCore(editorText, anchorOffset, { findMeasureRangeAt });
 }
 
-function isCriticalToast(message) {
-  return toastHoverController.isCriticalToast(message);
+function showToast(message, durationMsOrOptions = 4000) {
+  toastHoverController.showToast(message, durationMsOrOptions);
 }
 
-function showToast(message, durationMs = 4000) {
-  toastHoverController.showToast(message, durationMs);
-}
-
-function showToastWithAction(message, actionLabel, actionFn, durationMs = 6000) {
-  toastHoverController.showToastWithAction(message, actionLabel, actionFn, durationMs);
+function showToastWithAction(message, actionLabel, actionFn, durationMsOrOptions = 6000) {
+  toastHoverController.showToastWithAction(message, actionLabel, actionFn, durationMsOrOptions);
 }
 
 function updateErrorsIndicatorAndPopover() {
@@ -3861,6 +3824,7 @@ renderRuntime.initializePipeline({
   ensureAbc2svgLoader,
   ensureAbc2svgModules,
   getAbcCtor,
+  scoreIndex,
   clearNoteSelection,
   invalidateNoteHighlightIndexCache,
   clearErrors,
@@ -4225,7 +4189,6 @@ appCommandsDomain = createAppCommandsDomain({
     libraryToolbarMenu: $libraryToolbarMenu,
     libraryCatalogButton: $btnLibraryCatalog,
     openFolderAsLibraryButton: $btnOpenFolderAsLibrary,
-    importBundledAbcButton: $btnImportBundledAbc,
     libraryRefreshButton: $btnLibraryRefresh,
     scanErrorTunesButton: $scanErrorTunes,
     fileNewButton: $btnFileNew,
@@ -4295,7 +4258,6 @@ appCommandsDomain = createAppCommandsDomain({
     gotoLine: editorRuntime.gotoLine,
     importMidi: () => importExportFeature.importMidi(),
     importMusicXml: () => importExportFeature.importMusicXml(),
-    importBundledAbcCollection,
     leaveRawModeForAction,
     logError: logErr,
     navigateTuneByDelta,

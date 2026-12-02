@@ -16,7 +16,7 @@ import {
 } from "../../third_party/codemirror/cm.js";
 import { createSettingsStore } from "./settings_store.js";
 import { createSettingsFolderControl } from "./app/ui/settings_folder_control.js";
-import { SETTINGS_SECTION_HINTS, settingsEntryBelongsToPanel } from "./app/ui/settings_panel_model.js";
+import { SETTINGS_PANELS, SETTINGS_PANEL_KEYS } from "../shared/settings/schema.mjs";
 import { createZoomModeController } from "./app/ui/zoom_mode_controller.js";
 import {
   buildUserFontFaceCss,
@@ -45,96 +45,9 @@ const rectSelectionExt = rectangularSelection({
     )
   ),
 });
-const FALLBACK_SCHEMA = [
-  { key: "renderZoom", type: "number", default: 1, section: "General", label: "Score zoom (%)", ui: { input: "percent", min: 50, max: 800, step: 5 } },
-  { key: "editorZoom", type: "number", default: 1, section: "General", label: "Editor zoom (%)", ui: { input: "percent", min: 50, max: 800, step: 5 } },
-  { key: "autoScalePanes", type: "boolean", default: true, section: "General", label: "Scale Editor and Score automatically", ui: { input: "checkbox" } },
-  { key: "scoreFitMode", type: "string", default: "content", section: "General", label: "Score fit", ui: { input: "select", options: [{ value: "content", label: "Notation width" }, { value: "page", label: "Page width" }] } },
-  { key: "playbackCountInMeasures", type: "number", default: 0, section: "Playback", group: "Transport", groupOrder: 20, label: "Count-in bars", help: "Silent bars before the first playback start. Loop repeats start immediately.", ui: { input: "number", min: 0, max: 8, step: 1 } },
-  { key: "soundfontNoteFadePercentByName", type: "object", default: {}, section: "Playback", label: "Note fade by SoundFont", help: "Stores Note fade separately for each SoundFont. A newly selected SoundFont starts at its Natural 100% value." },
-  { key: "playbackCountInMode", type: "string", default: "start", section: "Playback", group: "Transport", groupOrder: 20, label: "Count-in mode", help: "Use the count-in only from the tune start, or before every manual playback start. Loop repeats never count in.", ui: { input: "select", options: [{ value: "start", label: "Tune start only" }, { value: "always", label: "Every playback start" }] } },
-  { key: "playbackCountInLeadMs", type: "number", default: 80, section: "Playback", group: "Transport", groupOrder: 20, label: "Count-in lead (ms)", help: "Starts playback this many milliseconds before the nominal end of the last count-in beat.", ui: { input: "number", min: 0, max: 300, step: 10 } },
-  { key: "editorHelpEnabled", type: "boolean", default: true, section: "General", group: "Editor Help", groupOrder: 30, label: "Enable editor help", ui: { input: "checkbox" } },
-  { key: "uiFontFamily", type: "string", default: "system-ui, -apple-system, \"Segoe UI\", Roboto, Ubuntu, Cantarell, \"Noto Sans\", sans-serif", section: "Fonts", group: "Interface", label: "Font family", ui: { input: "select", options: "interfaceFonts" } },
-  { key: "uiFontSize", type: "number", default: 13, section: "Fonts", group: "Interface", label: "Font size", ui: { input: "number", min: 10, max: 28, step: 1 } },
-  { key: "libraryUiFontFamily", type: "string", default: "system-ui, -apple-system, \"Segoe UI\", Roboto, Ubuntu, Cantarell, \"Noto Sans\", sans-serif", section: "Fonts", group: "Interface", label: "Library font family", ui: { input: "select", options: "interfaceFonts" } },
-  { key: "libraryUiFontSize", type: "number", default: 12, section: "Fonts", group: "Interface", label: "Library font size", ui: { input: "number", min: 10, max: 40, step: 1 } },
-  { key: "editorFontFamily", type: "string", default: "\"ABCarus DejaVu Sans Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", section: "Fonts", group: "Editor", label: "Font family", ui: { input: "text" } },
-  { key: "editorFontSize", type: "number", default: 13, section: "Fonts", group: "Editor", label: "Font size", ui: { input: "number", min: 8, max: 32, step: 1 } },
-  { key: "editorNotesBold", type: "boolean", default: true, section: "Fonts", group: "Editor", label: "Notes", ui: { input: "checkbox" } },
-  { key: "editorLyricsBold", type: "boolean", default: true, section: "Fonts", group: "Editor", label: "Lyrics", ui: { input: "checkbox" } },
-  { key: "useNativeTranspose", type: "boolean", default: true, section: "Tools", label: "Use native transpose", ui: { input: "checkbox" } },
-  { key: "supportMicrotonalNotation", type: "boolean", default: false, section: "Tools", group: "Microtonal notation", groupOrder: 5, label: "Support microtonal notation", help: "Enables experimental makam/perde/EDO-53 tools, including Intonation Explorer and Bolahenk/concert conversion.", ui: { input: "checkbox" }, advanced: true },
-  { key: "lyricsTransliterationEnabled", type: "boolean", default: false, section: "Tools", group: "Experimental", groupOrder: 4, label: "Lyrics transliteration", help: "Enables a non-destructive preview and copy tool for experimental Armenian lyrics transliteration.", ui: { input: "checkbox" }, advanced: true },
-  { key: "payloadModeEnabled", type: "boolean", default: false, section: "Tools", group: "Diagnostics", groupOrder: 6, label: "Enable Payload Mode (Diagnostics)", ui: { input: "checkbox" }, advanced: true },
-  { key: "abc2xmlArgs", type: "string", default: "", section: "Tools", group: "ABC <-> MusicXML", groupOrder: 10, label: "abc2xml flags", ui: { input: "text", placeholder: "e.g. -x -y <value>" }, advanced: true },
-  { key: "xml2abcArgs", type: "string", default: "", section: "Tools", group: "ABC <-> MusicXML", groupOrder: 10, label: "xml2abc flags", ui: { input: "text", placeholder: "e.g. -x -b 3" }, advanced: true },
-  { key: "stripImportedMeasureComments", type: "boolean", default: true, section: "Tools", group: "ABC <-> MusicXML", groupOrder: 10, label: "Remove imported measure comments", help: "Remove xml2abc comments such as %7 and %14 from imported ABC text.", ui: { input: "checkbox" }, advanced: true },
-  { key: "autoFormatImportedAbc", type: "boolean", default: true, section: "Tools", group: "ABC <-> MusicXML", groupOrder: 10, label: "Auto-format imported ABC", help: "Apply the standard ABCarus line-break and bar alignment pass after import.", ui: { input: "checkbox" }, advanced: true },
-  { key: "midiImportBackend", type: "string", default: "auto", section: "Tools", group: "MIDI import", groupOrder: 20, label: "MIDI import backend", ui: { input: "select", options: [ { value: "auto", label: "Auto (prefer midi2xml/music21)" }, { value: "midi2abc", label: "Bundled midi2abc" }, { value: "music21-xml2abc", label: "midi2xml (music21) -> xml2abc" } ] }, advanced: true },
-  { key: "midi2abcArgs", type: "string", default: "", section: "Tools", group: "MIDI import", groupOrder: 20, label: "MIDI import flags", ui: { input: "text", placeholder: "--title \"My Tune\" --meter 4/4 --key Dm --grid 1/16" }, advanced: true },
-  { key: "mp3ExportTimidityPath", type: "string", default: "", section: "Tools", group: "MP3 export", groupOrder: 30, label: "TiMidity++ path", help: "Optional absolute path to timidity. Leave empty to auto-detect in PATH.", ui: { input: "text", placeholder: "/usr/bin/timidity" }, advanced: true },
-  { key: "mp3ExportFfmpegPath", type: "string", default: "", section: "Tools", group: "MP3 export", groupOrder: 30, label: "FFmpeg path", help: "Optional absolute path to ffmpeg. Leave empty to auto-detect in PATH.", ui: { input: "text", placeholder: "/usr/bin/ffmpeg" }, advanced: true },
-  { key: "chordproBinPath", type: "string", default: "", section: "Tools", group: "ChordPro", groupOrder: 40, label: "Binary path", help: "Optional absolute path to chordpro executable. Leave empty to auto-detect in PATH.", ui: { input: "text", placeholder: "/usr/bin/chordpro" }, advanced: true },
-  { key: "chordproRepoPath", type: "string", default: "", section: "Tools", group: "ChordPro", groupOrder: 40, label: "Repository path", help: "Optional path to a ChordPro source checkout (expects script/chordpro.pl).", ui: { input: "text", placeholder: "/path/to/chordpro" }, advanced: true },
-  { key: "midiInputEnabled", type: "boolean", default: false, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Enable MIDI input (step)", ui: { input: "checkbox" } },
-  { key: "midiInputMuted", type: "boolean", default: false, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Mute MIDI input", ui: { input: "checkbox" } },
-  { key: "midiInputKeyAware", type: "boolean", default: false, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Key-aware spelling", ui: { input: "checkbox" } },
-  { key: "midiInputGrid", type: "string", default: "1/16", section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Step grid (note length)", ui: { input: "select", options: [ { value: "1/8", label: "1/8" }, { value: "1/16", label: "1/16" }, { value: "1/32", label: "1/32" } ] } },
-  { key: "midiInputMacroEnabled", type: "boolean", default: true, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Enable MIDI text macros", ui: { input: "checkbox" }, advanced: true },
-  { key: "midiInputBeepEnabled", type: "boolean", default: false, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Note preview on MIDI input", ui: { input: "checkbox" }, advanced: true },
-  { key: "midiInputBeepVolume", type: "number", default: 0.2, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "MIDI preview volume (%)", ui: { input: "percent", min: 0, max: 100, step: 5 }, advanced: true },
-  { key: "midiInputBeepDuration", type: "number", default: 140, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "MIDI preview duration (ms)", ui: { input: "number", min: 40, max: 400, step: 10 }, advanced: true },
-  { key: "noteTypingPreviewEnabled", type: "boolean", default: false, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Play notes while typing", ui: { input: "checkbox" }, advanced: true },
-  { key: "noteTypingPreviewVolume", type: "number", default: 0.22, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview volume (%)", ui: { input: "percent", min: 0, max: 100, step: 5 }, advanced: true },
-  { key: "noteTypingPreviewLengthMode", type: "string", default: "typed", section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview length mode", ui: { input: "select", options: [ { value: "typed", label: "Use typed duration" }, { value: "base", label: "Use base length (L:)" } ] }, advanced: true },
-  { key: "noteTypingPreviewTrigger", type: "string", default: "delimiter", section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview trigger", ui: { input: "select", options: [ { value: "delimiter", label: "On delimiter (space, bar, tab, newline)" }, { value: "note", label: "Immediately on note letter" } ] }, advanced: true },
-  { key: "noteTypingPreviewEnvelope", type: "string", default: "short", section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview envelope", ui: { input: "select", options: [ { value: "short", label: "Short" }, { value: "medium", label: "Medium" } ] }, advanced: true },
-  { key: "noteTypingPreviewRetriggerDuration", type: "boolean", default: true, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview: retrigger on duration", ui: { input: "checkbox" }, advanced: true },
-  { key: "noteTypingPreviewSkipMicrotones", type: "boolean", default: true, section: "Tools", group: "MIDI Input", groupOrder: 30, label: "Typing preview: skip microtonal tokens", ui: { input: "checkbox" }, advanced: true },
-  { key: "globalHeaderEnabled", type: "boolean", default: true, section: "Header", label: "Enable global header", ui: { input: "checkbox" } },
-  { key: "globalHeaderText", type: "string", default: "", legacy: true },
-  { key: "usePortalFileDialogs", type: "boolean", default: true, section: "Dialogs", label: "Use portal file dialogs (Linux)", ui: { input: "checkbox" }, advanced: true },
-  { key: "startupSplashSeconds", type: "number", default: 0, section: "General", group: "Startup", groupOrder: 12, label: "Startup splash duration (s)", help: "Minimum time to keep the startup splash visible. Set 0 to disable splash.", ui: { input: "number", min: 0, max: 30, step: 1 } },
-  { key: "libraryAutoRenumberAfterMove", type: "boolean", default: false, section: "Library", label: "Auto-renumber X after move", ui: { input: "checkbox" } },
-  { key: "libraryRichTooltips", type: "boolean", default: true, section: "Library", group: "Interface", groupOrder: 20, label: "Show detailed Library tooltips", help: "Show file, group, and tune metadata after pausing over a Library entry.", ui: { input: "checkbox" } },
-  { key: "libraryRichTooltipDelayMs", type: "number", default: 1400, section: "Library", group: "Interface", groupOrder: 20, label: "Detailed tooltip delay (ms)", help: "How long the pointer must remain over a Library entry before its detailed tooltip appears. Set 0 for no delay.", ui: { input: "number", min: 0, max: 5000, step: 100 } },
-  { key: "printSourceQrCodes", type: "boolean", default: false, section: "Print", group: "Source links", groupOrder: 20, label: "Print source QR codes", help: "When enabled, print/PDF output adds a small QR code next to readable F: source URLs.", ui: { input: "checkbox" } },
-	  { key: "followHighlightColor", type: "string", default: "#1e90ff", section: "Playback", label: "Follow highlight color", ui: { input: "color" } },
-	  { key: "followMeasureColor", type: "string", default: "", section: "Playback", label: "Follow staff color", ui: { input: "color" }, advanced: true },
-	  { key: "followHighlightBarOpacity", type: "number", default: 0.12, section: "Playback", label: "Follow bar opacity (%)", ui: { input: "percent", min: 0, max: 60, step: 1 }, advanced: true },
-	  { key: "followMeasureOpacity", type: "number", default: 0.08, section: "Playback", label: "Follow staff opacity (%)", ui: { input: "percent", min: 0, max: 30, step: 1 }, advanced: true },
-	  { key: "followPlayheadOpacity", type: "number", default: 0.7, section: "Playback", label: "Follow playhead opacity (%)", ui: { input: "percent", min: 0, max: 100, step: 1 }, advanced: true },
-	  { key: "followPlayheadWidth", type: "number", default: 2, section: "Playback", label: "Follow playhead width (px)", ui: { input: "number", min: 1, max: 6, step: 1 }, advanced: true },
-	  { key: "followPlayheadPad", type: "number", default: 8, section: "Playback", label: "Playhead extra height (px)", ui: { input: "number", min: 0, max: 24, step: 1 }, advanced: true },
-  { key: "followPlayheadBetweenNotesWeight", type: "number", default: 1, section: "Playback", label: "Playhead between notes (%)", ui: { input: "percent", min: 0, max: 100, step: 5 }, advanced: true },
-  { key: "followPlayheadShift", type: "number", default: 0, section: "Playback", label: "Playhead horizontal shift (px)", ui: { input: "number", min: -20, max: 20, step: 1 }, advanced: true },
-  { key: "followPlayheadFirstBias", type: "number", default: 6, section: "Playback", label: "First-note bias (px)", ui: { input: "number", min: 0, max: 20, step: 1 }, advanced: true },
-		  {
-		    key: "playbackAutoScrollMode",
-		    type: "string",
-		    default: "Keep Visible",
-	    section: "Playback",
-	    label: "Playback auto-scroll",
-	    ui: {
-	      input: "select",
-	      options: [
-	        { value: "Off", label: "Off" },
-	        { value: "Keep Visible", label: "Keep Cursor Visible" },
-	        { value: "Page Turn", label: "Smooth Follow" },
-	        { value: "Centered", label: "Center Cursor" },
-	      ],
-	    },
-	  },
-  { key: "playbackAutoScrollHorizontal", type: "boolean", default: true, section: "Playback", label: "Allow horizontal auto-scroll", ui: { input: "checkbox" }, advanced: true },
-  { key: "playbackAutoScrollPauseMs", type: "number", default: 1800, section: "Playback", label: "Auto-scroll pause after manual scroll (ms)", ui: { input: "number", min: 0, max: 5000, step: 100 }, advanced: true },
-  { key: "soundfontName", type: "string", default: "TimGM6mb.sf2", section: "Fonts", label: "Soundfont (SF2)", ui: { input: "select", options: "soundfonts" } },
-  { key: "abc2svgNotationFontFile", type: "string", default: "", section: "Fonts", label: "Notation font", ui: { input: "select", options: "notationFonts" } },
-  { key: "abc2svgTextFontFile", type: "string", default: "", section: "Fonts", label: "Text font", ui: { input: "select", options: "textFonts" } },
-];
-
 const GLOBAL_HEADER_EDITOR_ENTRY = {
   key: "__globalHeaderFile",
+  panel: "header",
   section: "Header",
   group: "Global header",
   groupOrder: 10,
@@ -152,43 +65,39 @@ function buildDefaults(schema) {
   return out;
 }
 
-function groupSchemaForModal(schema) {
-  const uiEntries = [
-    ...(schema || []).filter((e) => e && e.ui && e.ui.input && !e.legacy),
+function compareSettingsEntries(a, b) {
+  const ao = Number(a && a.order);
+  const bo = Number(b && b.order);
+  const hasAo = Number.isFinite(ao);
+  const hasBo = Number.isFinite(bo);
+  if (hasAo || hasBo) {
+    const av = hasAo ? ao : 999;
+    const bv = hasBo ? bo : 999;
+    if (av !== bv) return av - bv;
+  }
+  return String(a.label || a.key).localeCompare(String(b.label || b.key));
+}
+
+// Entries carry their Settings tab (`panel`) and their order, so the modal is
+// composed straight from the schema: no per-key allowlists and no duplicated
+// section lists to keep in sync.
+function buildSettingsPanelSections(schema) {
+  const byPanel = new Map(SETTINGS_PANELS.map((panel) => [panel.key, new Map()]));
+  const entries = [
+    ...(schema || []).filter((entry) => entry && entry.ui && entry.ui.input && !entry.legacy && !entry.hidden),
     GLOBAL_HEADER_EDITOR_ENTRY,
   ];
-  const bySection = new Map();
-  for (const entry of uiEntries) {
-    const section = String(entry.section || "Other");
-    if (!bySection.has(section)) bySection.set(section, []);
-    bySection.get(section).push(entry);
+  for (const entry of entries) {
+    const bySection = byPanel.get(String(entry.panel || ""));
+    if (!bySection) continue;
+    const sectionName = String(entry.section || "Other");
+    if (!bySection.has(sectionName)) bySection.set(sectionName, []);
+    bySection.get(sectionName).push(entry);
   }
-  for (const entries of bySection.values()) {
-    entries.sort((a, b) => {
-      const ao = Number(a && a.order);
-      const bo = Number(b && b.order);
-      const hasAo = Number.isFinite(ao);
-      const hasBo = Number.isFinite(bo);
-      if (hasAo || hasBo) {
-        const av = hasAo ? ao : 999;
-        const bv = hasBo ? bo : 999;
-        if (av !== bv) return av - bv;
-      }
-      const sectionName = String((a && a.section) || (b && b.section) || "");
-      if (sectionName === "Fonts") {
-        const order = new Map([
-          ["abc2svgNotationFontFile", 0],
-          ["abc2svgTextFontFile", 1],
-          ["soundfontName", 2],
-        ]);
-        const ak = order.has(a.key) ? order.get(a.key) : 999;
-        const bk = order.has(b.key) ? order.get(b.key) : 999;
-        if (ak !== bk) return ak - bk;
-      }
-      return String(a.label || a.key).localeCompare(String(b.label || b.key));
-    });
+  for (const bySection of byPanel.values()) {
+    for (const sectionEntries of bySection.values()) sectionEntries.sort(compareSettingsEntries);
   }
-  return bySection;
+  return byPanel;
 }
 
 export function initSettings(api) {
@@ -216,7 +125,7 @@ export function initSettings(api) {
   const $renderPane = document.querySelector(".render-pane");
   const $editorPane = document.querySelector(".editor-pane");
 
-  let schema = FALLBACK_SCHEMA;
+  let schema = [];
   let defaultSettings = buildDefaults(schema);
   let currentSettings = { ...defaultSettings };
   let activePane = "render";
@@ -226,18 +135,7 @@ export function initSettings(api) {
   let cachedFontLists = { notation: [], text: [] };
   let cachedFontDirs = { bundledDir: "", userDir: "" };
   let cachedSoundfonts = [];
-  const knownTabs = new Set([
-    "general",
-    "editor",
-    "fonts",
-    "playback",
-    "library",
-    "print",
-    "importexport",
-    "header",
-    "microtonal",
-    "advanced",
-  ]);
+  const knownTabs = new Set(SETTINGS_PANEL_KEYS);
   let dragState = null;
   let draftPatch = {};
   let isSettingsOpen = false;
@@ -1367,33 +1265,9 @@ export function initSettings(api) {
     }
     globalHeaderStatusEl = null;
 
-    const bySectionRaw = groupSchemaForModal(schema);
-    const bySection = new Map();
-    for (const [sectionName, entries] of bySectionRaw.entries()) {
-      const filtered = (entries || []).filter((entry) => {
-        // Hide the Drums mixer from Settings for now; users can control velocities per tune.
-        if (!entry) return false;
-        if (entry.key === "drumVelocityMap") return false;
-        if (String(entry.section || "").toLowerCase() === "drums") return false;
-        return true;
-      });
-      if (filtered.length) bySection.set(sectionName, filtered);
-    }
-
-    const panels = [
-      { key: "general", label: "General", sections: ["General", "Dialogs"] },
-      { key: "editor", label: "Editor & Notation", sections: ["General", "Tools"] },
-      { key: "fonts", label: "Fonts", sections: ["Fonts"] },
-      { key: "playback", label: "Playback", sections: ["Playback"] },
-      { key: "library", label: "Library", sections: ["Library"] },
-      { key: "print", label: "Print", sections: ["Print"] },
-      { key: "importexport", label: "Import & Export", sections: ["Tools"] },
-      { key: "header", label: "Global Header", sections: ["Header"] },
-      { key: "microtonal", label: "Microtonal", sections: ["Tools"] },
-      { key: "advanced", label: "Diagnostics & Advanced", sections: ["Tools"] },
-    ];
-    const panelKeys = new Set(panels.map((p) => p.key));
-    settingsPanelsByKey = new Map(panels.map((p) => [p.key, p]));
+    const entriesByPanelSection = buildSettingsPanelSections(schema);
+    const panelKeys = new Set(SETTINGS_PANEL_KEYS);
+    settingsPanelsByKey = new Map(SETTINGS_PANELS.map((panel) => [panel.key, panel]));
 
     const uiState = readUiState();
     if (uiState && uiState.activeTab) {
@@ -1419,7 +1293,7 @@ export function initSettings(api) {
       const meta = settingsPanelsByKey.get(lastActiveTab);
       if ($settingsSectionTitle) $settingsSectionTitle.textContent = meta ? meta.label : "";
       if ($settingsSectionHint) {
-        const hint = SETTINGS_SECTION_HINTS[lastActiveTab] || "";
+        const hint = meta ? String(meta.hint || "") : "";
         $settingsSectionHint.textContent = hint;
         $settingsSectionHint.style.display = hint ? "" : "none";
       }
@@ -1427,7 +1301,7 @@ export function initSettings(api) {
       scheduleClampModalPosition();
     };
 
-    for (const panel of panels) {
+    for (const panel of SETTINGS_PANELS) {
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "settings-tab";
@@ -1442,9 +1316,8 @@ export function initSettings(api) {
       panelEl.dataset.settingsPanel = panel.key;
       panelEl.setAttribute("role", "tabpanel");
 
-      for (const sectionName of panel.sections) {
-        const entries = (bySection.get(sectionName) || [])
-          .filter((entry) => settingsEntryBelongsToPanel(entry, panel.key, sectionName));
+      const panelSections = entriesByPanelSection.get(panel.key) || new Map();
+      for (const [sectionName, entries] of panelSections.entries()) {
         const groups = new Map(); // groupTitle -> entries[]
         for (const entry of entries) {
           const title = entry && entry.group ? String(entry.group) : sectionName;
@@ -1919,6 +1792,10 @@ export function initSettings(api) {
   const initPromise = (async () => {
     const schemaRes = await store.getSchema().catch(() => null);
     if (schemaRes && schemaRes.ok && Array.isArray(schemaRes.schema)) schema = schemaRes.schema;
+    if (!schema.length) {
+      // The modal is generated from the schema alone; there is no fallback copy.
+      console.error("[settings] settings schema is unavailable; the Settings modal will be empty.");
+    }
     if (api && typeof api.getFontDirs === "function") {
       const res = await api.getFontDirs().catch(() => null);
       if (res && res.ok) {

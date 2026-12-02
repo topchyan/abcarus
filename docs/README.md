@@ -32,14 +32,14 @@ Scripts are defined in `package.json`.
 
 ## Runtime dependencies
 - Electron (dev dependency in `package.json`).
-- Bundled Python 3.11 runtime for MusicXML import/export (`third_party/abc2xml/abc2xml.py`, `third_party/xml2abc/xml2abc.py`).
+- Frozen `abc2xml`/`xml2abc` executables for MusicXML import/export (built from `third_party/abc2xml/` and `third_party/xml2abc/`).
 - Soundfont data in `third_party/sf2/` for audio playback.
 
 ## Key folders
 - `src/main/`: Electron main process (window, menus, IPC, file dialogs, scanning).
 - `src/preload.js`: Preload bridge exposing IPC APIs to the renderer.
 - `src/renderer/`: UI and feature logic (editor, library, rendering, playback).
-- `third_party/`: Bundled external tools and libraries (abc2svg, xml2abc, abc2xml, midi2xml, midi2abc, soundfonts).
+- `third_party/`: Bundled external tools and libraries (abc2svg, xml2abc, abc2xml, midi2abc, soundfonts).
 - `assets/`: App icons.
 
 ## Packaging/build
@@ -53,11 +53,10 @@ Packaging scripts are available:
 - Step-by-step checklist: [docs/RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)
 - Changelog: [CHANGELOG.md](../CHANGELOG.md) (repo root)
 
-## Packaging and Python (import/export)
+## Packaging and converters (import/export)
 - Packaging (per OS): [docs/packaging.md](packaging.md)
-- Bundled Python policy + PBS workflow: [docs/python-build-standalone.md](python-build-standalone.md)
-- Runtime resolution order and env: [docs/python-runtime.md](python-runtime.md)
-- Windows-specific Python notes: [docs/windows.md](windows.md)
+- Frozen converter build/verify workflow: [docs/converters.md](converters.md)
+- Windows-specific notes: [docs/windows.md](windows.md)
 
 ## Settings
 - Settings structure + schema workflow: [docs/settings-structure.md](settings-structure.md)

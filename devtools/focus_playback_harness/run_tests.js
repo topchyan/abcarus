@@ -753,7 +753,7 @@ function buildFocusPlaybackPlan({ parsedTune, focusState, visibleRange }) {
     if (hasFrom || hasTo) return { ok: false, reason: "Cannot resolve bar boundaries for multi-voice selection." };
     const fullStart = Math.max(0, Number(parsedTune && parsedTune.firstMeasureOffset) || 0);
     const fullEnd = Math.max(fullStart + 1, tuneText.length);
-    const endOffset = Boolean(state.loop) ? fullEnd : null;
+    const endOffset = state.loop ? fullEnd : null;
     return {
       ok: true,
       plan: {
@@ -781,7 +781,7 @@ function buildFocusPlaybackPlan({ parsedTune, focusState, visibleRange }) {
     if (!Number.isFinite(fullStart)) fullStart = 0;
     fullStart = Math.max(0, Math.min(tuneText.length, fullStart));
     const fullEnd = Math.max(fullStart + 1, tuneText.length);
-    const endOffset = Boolean(state.loop) ? fullEnd : null;
+    const endOffset = state.loop ? fullEnd : null;
     return {
       ok: true,
       plan: {
@@ -923,11 +923,11 @@ function buildFocusPlaybackPlan({ parsedTune, focusState, visibleRange }) {
   if (!Number.isFinite(startOffset) || !Number.isFinite(endOffset) || endOffset <= startOffset) {
     return { ok: false, reason: "Cannot resolve Focus playback boundaries." };
   }
-  if (mode === "visible" && !Boolean(state.suppressRepeats)) {
+  if (mode === "visible" && !state.suppressRepeats) {
     const extendedEnd = extendVisibleRangeToRepeatClose(tuneText, startOffset, endOffset);
     if (Number.isFinite(extendedEnd) && extendedEnd > endOffset) endOffset = extendedEnd;
   }
-  if (mode === "segment" && !Boolean(state.suppressRepeats) && focusRangeCrossesRepeats(tuneText, startOffset, endOffset)) {
+  if (mode === "segment" && !state.suppressRepeats && focusRangeCrossesRepeats(tuneText, startOffset, endOffset)) {
     return { ok: false, reason: "Selection crosses repeats; enable 'Suppress repeats' or adjust range." };
   }
 
@@ -1048,7 +1048,7 @@ function deriveScopedSkipFlags(playbackSkipDrumsOnce, playbackSkipGchordsOnce, p
     ? playbackScopedOptions
     : null;
   return {
-    skipDrums: Boolean(playbackSkipDrumsOnce) || (scoped ? !Boolean(scoped.allowMidiDrums) : false),
+    skipDrums: Boolean(playbackSkipDrumsOnce) || (scoped ? !scoped.allowMidiDrums : false),
     skipGchords: Boolean(playbackSkipGchordsOnce) || (scoped ? Boolean(scoped.muteGchords) : false),
   };
 }
