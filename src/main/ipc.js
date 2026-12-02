@@ -4,14 +4,13 @@ const {
   convertAbcToMusicXml,
   checkConversionTools,
 } = require("./conversion");
-const { resolvePythonExecutable, pythonEnvForExecutable } = require("./conversion/utils");
+const { formatConverterVersions } = require("./conversion/converters");
 const { getSettingsSchema } = require("./settings_schema");
 const { parseSettingsPatchFromProperties } = require("./properties");
 const { parseProfileDocument, serializeProfileDocument } = require("./state_store");
 const { decodeAbcTextFromBuffer, encodeAbcTextToBuffer } = require("./abcCharset");
 const { normalizeAllowedExternalUrl } = require("./url_security");
 const { applyPrintPageMargins } = require("./print_layout");
-const { importBundledAbcCollection } = require("./bundled_abc_collection");
 
 const os = require("os");
 const { execFile } = require("child_process");
@@ -341,25 +340,6 @@ async function atomicWriteFileWithRetry(fs, path, filePath, data, { attempts = 5
   }
   try { await fs.promises.unlink(tmpPath); } catch {}
   throw lastErr || new Error("Unable to write file.");
-}
-
-async function getPythonVersion() {
-  try {
-    const pythonPath = await resolvePythonExecutable();
-    return await new Promise((resolve) => {
-      execFile(
-        pythonPath,
-        ["--version"],
-        { timeout: 1500, env: { ...process.env, ...pythonEnvForExecutable(pythonPath) } },
-        (err, stdout, stderr) => {
-          if (err) return resolve("");
-          resolve(String(stdout || stderr || "").trim());
-        }
-      );
-    });
-  } catch {
-    return "";
-  }
 }
 
 async function atomicCopyFileWithRetry(fs, path, srcPath, destPath, { attempts = 5 } = {}) {
@@ -1084,7 +1064,6 @@ function registerIpcHandlers(ctx) {
           kind: "midi",
           inputPath: filePath,
           args: settings.midi2abcArgs || "",
-          midiBackend: settings.midiImportBackend || "auto",
           xmlArgs: settings.xml2abcArgs || "",
         });
         items.push({
@@ -1651,19 +1630,6 @@ function registerIpcHandlers(ctx) {
     if (!guarded.ok) return { root: "", files: [], error: guarded.error, code: guarded.code };
     const res = await parseSingleFile(guarded.path, event.sender, options);
     return res || { root: "", files: [] };
-  });
-  ipcMain.handle("library:import-bundled-abc", async (event) => {
-    try {
-      return await importBundledAbcCollection({
-        fs,
-        path,
-        dialog,
-        app,
-        parent: prepareDialogParent(event, "import-bundled-abc"),
-      });
-    } catch (error) {
-      return { ok: false, error: error && error.message ? error.message : String(error) };
-    }
   });
   ipcMain.handle("mobile-library:share", async (_event, rootDir) => {
     if (typeof shareLibraryWithMobile !== "function") {
@@ -2341,7 +2307,7 @@ function registerIpcHandlers(ctx) {
     const buildDate = process.env.ABCARUS_BUILD_DATE || "";
     const env = process.env || {};
     const osReleaseInfo = await readOsRelease(ctx.fs);
-    const pythonVersion = await getPythonVersion();
+    const convertersVersion = formatConverterVersions();
     const abc2svg = await readAbc2svgVersionInfo({ fs, path, app });
     return {
       appName: app.getName ? app.getName() : "ABCarus",
@@ -2371,7 +2337,7 @@ function registerIpcHandlers(ctx) {
       waylandDisplay: String(env.WAYLAND_DISPLAY || ""),
       lang: String(env.LANG || ""),
       lcAll: String(env.LC_ALL || ""),
-      pythonVersion,
+      convertersVersion,
       abc2svgVersion: abc2svg.version,
       abc2svgDate: abc2svg.date,
     };

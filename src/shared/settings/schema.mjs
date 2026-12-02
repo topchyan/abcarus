@@ -614,26 +614,6 @@ export function getSettingsSchema({ platform = detectSettingsPlatform() } = {}) 
       panel: "importexport",
     },
     {
-      key: "midiImportBackend",
-      type: "string",
-      default: "auto",
-      section: "Tools",
-      group: "MIDI import",
-      groupOrder: 20,
-      label: "MIDI import backend",
-      help: "Choose MIDI import engine. Auto prefers midi2xml (music21) with fallback to bundled midi2abc.",
-      ui: {
-        input: "select",
-        options: [
-          { value: "auto", label: "Auto (prefer midi2xml/music21)" },
-          { value: "midi2abc", label: "Bundled midi2abc" },
-          { value: "music21-xml2abc", label: "midi2xml (music21) -> xml2abc" },
-        ],
-      },
-      advanced: true,
-      panel: "importexport",
-    },
-    {
       key: "midi2abcArgs",
       type: "string",
       default: "",

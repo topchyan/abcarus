@@ -12,8 +12,7 @@ if [[ ! -x "${appimagetool_path}" ]]; then
   exit 1
 fi
 
-# Ensure a pinned, portable Python runtime is present (see devtools/pbs/).
-bash "${repo_root}/devtools/pbs/pbs-install-unix.sh" linux-x64
+node "${repo_root}/scripts/check_converters.mjs" --platform linux-x64
 
 bash "${repo_root}/scripts/build_appimage.sh"
 

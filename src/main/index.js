@@ -707,13 +707,9 @@ async function loadState() {
       if (!Object.prototype.hasOwnProperty.call(persistedSettings, "layoutRenderZoomHorizontal")) {
         merged.layoutRenderZoomHorizontal = merged.renderZoom;
       }
-      // Migration: old builds defaulted MIDI import backend to bundled midi2abc.
-      // If the backend was never explicitly chosen, move to auto mode.
-      if (!Object.prototype.hasOwnProperty.call(persistedSettings, "midiImportBackendSetByUser")) {
-        if (String(merged.midiImportBackend || "").trim() === "midi2abc") {
-          merged.midiImportBackend = "auto";
-        }
-      }
+      // The MIDI import backend selector is gone: ABCarus always uses the bundled JS midi2abc.
+      delete merged.midiImportBackend;
+      delete merged.midiImportBackendSetByUser;
       appState.settings = merged;
     } else {
       appState.settings = getDefaultSettings();
@@ -1919,17 +1915,10 @@ function applySettingsPatch(patch) {
   next.editorHelpEnabled = Boolean(next.editorHelpEnabled);
   normalizeMicrotonalSettings(next, patch);
   next.payloadModeEnabled = Boolean(next.payloadModeEnabled);
-  {
-    const rawMidiBackend = String(next.midiImportBackend || "").trim();
-    const allowed = new Set(["auto", "midi2abc", "music21-xml2abc"]);
-    next.midiImportBackend = allowed.has(rawMidiBackend) ? rawMidiBackend : "auto";
-  }
-  next.midiImportBackendSetByUser = Boolean(next.midiImportBackendSetByUser);
+  delete next.midiImportBackend;
+  delete next.midiImportBackendSetByUser;
   if (patch && Object.prototype.hasOwnProperty.call(patch, "usePortalFileDialogs")) {
     next.usePortalFileDialogsSetByUser = true;
-  }
-  if (patch && Object.prototype.hasOwnProperty.call(patch, "midiImportBackend")) {
-    next.midiImportBackendSetByUser = true;
   }
   // Errors feature is intentionally session-only and always persisted as off.
   next.errorsEnabled = false;
