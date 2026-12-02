@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { verifyConverters } from "./verify_converters.mjs";
+import { verifySourcesAgainstLock } from "./lib/converter_sources.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pinnedPyInstaller = "6.22.3";
@@ -80,6 +81,8 @@ async function main() {
   );
   const workRoot = path.join(repoRoot, "kitchen", "tools", "converters-build", platform);
 
+  const { entries } = verifySourcesAgainstLock(repoRoot);
+
   for (const tool of tools) {
     if (!fs.existsSync(tool.script)) throw new Error(`Missing converter source: ${tool.script}`);
   }
@@ -115,6 +118,12 @@ async function main() {
     python: environment.python,
     pyinstaller: environment.pyinstaller,
     converters: {},
+    sources: Object.fromEntries(
+      Object.entries(entries).map(([name, entry]) => [
+        name,
+        { version: entry.version, sha256: entry.sha256 },
+      ])
+    ),
   };
 
   for (const tool of tools) {

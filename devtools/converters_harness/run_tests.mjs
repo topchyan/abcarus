@@ -4,6 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { applyConverterUpdate } from "../../scripts/apply_converter_update.mjs";
+import { verifySourcesAgainstLock } from "../../scripts/lib/converter_sources.mjs";
 
 const require = createRequire(import.meta.url);
 const {
@@ -113,6 +115,106 @@ const containerXml = [
     await fs.promises.rm(temp, { recursive: true, force: true });
   }
 }
+
+
+async function testUpdatePipeline() {
+  const root = await fs.promises.mkdtemp(path.join(os.tmpdir(), "abcarus-update-pipeline-"));
+  try {
+    for (const name of ["abc2xml", "xml2abc"]) {
+      await fs.promises.mkdir(path.join(root, "third_party", name), { recursive: true });
+      await fs.promises.copyFile(
+        path.resolve(`third_party/${name}/${name}.py`),
+        path.join(root, "third_party", name, `${name}.py`)
+      );
+    }
+    await fs.promises.mkdir(path.join(root, "third_party", "converters"), { recursive: true });
+    await fs.promises.copyFile(
+      path.resolve("third_party/converters/sources.lock.json"),
+      path.join(root, "third_party", "converters", "sources.lock.json")
+    );
+
+    const candidates = path.join(root, "candidates");
+    await fs.promises.mkdir(candidates, { recursive: true });
+    const abcSource = await fs.promises.readFile(path.resolve("third_party/abc2xml/abc2xml.py"), "latin1");
+    const xmlSource = await fs.promises.readFile(path.resolve("third_party/xml2abc/xml2abc.py"), "latin1");
+    await fs.promises.writeFile(path.join(candidates, "abc2xml.py"), abcSource.replace(/VERSION = 268/, "VERSION = 269"));
+    await fs.promises.writeFile(path.join(candidates, "xml2abc.py"), xmlSource.replace(/VERSION = 177/, "VERSION = 178"));
+
+    const targetAbc = path.join(root, "third_party", "abc2xml", "abc2xml.py");
+    const before = await fs.promises.readFile(targetAbc);
+    const dryRun = await applyConverterUpdate({ root, sourceDir: candidates, apply: false });
+    assert.equal(dryRun.applied, false);
+    assert.deepEqual(dryRun.changed, ["abc2xml", "xml2abc"]);
+    assert.deepEqual(await fs.promises.readFile(targetAbc), before, "dry run must not modify sources");
+
+    const applied = await applyConverterUpdate({ root, sourceDir: candidates, apply: true });
+    assert.equal(applied.applied, true);
+    const lockAfter = JSON.parse(await fs.promises.readFile(path.join(root, "third_party", "converters", "sources.lock.json"), "utf8"));
+    assert.equal(lockAfter.converters.abc2xml.version, "269");
+    assert.equal(lockAfter.converters.xml2abc.version, "178");
+    assert.match(await fs.promises.readFile(targetAbc, "latin1"), /VERSION = 269/);
+
+    const archivePath = path.join(root, "candidates.zip");
+    await fs.promises.writeFile(archivePath, buildZip([
+      { name: "pkg/abc2xml.py", data: abcSource.replace(/VERSION = 268/, "VERSION = 270") },
+      { name: "pkg/xml2abc.py", data: xmlSource.replace(/VERSION = 177/, "VERSION = 180") },
+    ]));
+    const archiveDryRun = await applyConverterUpdate({ root, archive: archivePath, apply: false });
+    assert.deepEqual(archiveDryRun.changed, ["abc2xml", "xml2abc"]);
+
+    const sameVersionCandidates = path.join(root, "same-version-candidates");
+    await fs.promises.mkdir(sameVersionCandidates, { recursive: true });
+    await fs.promises.writeFile(
+      path.join(sameVersionCandidates, "abc2xml.py"),
+      abcSource.replace(/VERSION = 268/, "VERSION = 269") + "\n# same-version source change\n"
+    );
+    await fs.promises.writeFile(
+      path.join(sameVersionCandidates, "xml2abc.py"),
+      xmlSource.replace(/VERSION = 177/, "VERSION = 178") + "\n# same-version source change\n"
+    );
+    await assert.rejects(
+      () => applyConverterUpdate({ root, sourceDir: sameVersionCandidates, apply: false }),
+      /VERSION is still 269/
+    );
+    const sameVersionApplied = await applyConverterUpdate({
+      root,
+      sourceDir: sameVersionCandidates,
+      apply: true,
+      allowSameVersion: true,
+    });
+    assert.deepEqual(sameVersionApplied.changed, ["abc2xml", "xml2abc"]);
+
+    verifySourcesAgainstLock(root);
+    const driftedAbc = path.join(root, "third_party", "abc2xml", "abc2xml.py");
+    await fs.promises.appendFile(driftedAbc, "\n# unrecorded drift\n");
+    assert.throws(() => verifySourcesAgainstLock(root), /does not match/);
+
+    const gplCandidates = path.join(root, "gpl-candidates");
+    await fs.promises.mkdir(gplCandidates, { recursive: true });
+    await fs.promises.writeFile(
+      path.join(gplCandidates, "abc2xml.py"),
+      abcSource.replace(/VERSION = 268/, "VERSION = 300").replaceAll("Lesser GNU General Public License", "GNU General Public License")
+    );
+    await fs.promises.writeFile(path.join(gplCandidates, "xml2abc.py"), xmlSource.replace(/VERSION = 177/, "VERSION = 300"));
+    await assert.rejects(
+      () => applyConverterUpdate({ root, sourceDir: gplCandidates, apply: false }),
+      /unsupported license \(GPL\)/
+    );
+
+    const rollbackCandidates = path.join(root, "rollback-candidates");
+    await fs.promises.mkdir(rollbackCandidates, { recursive: true });
+    await fs.promises.writeFile(path.join(rollbackCandidates, "abc2xml.py"), abcSource.replace(/VERSION = 268/, "VERSION = 1"));
+    await fs.promises.writeFile(path.join(rollbackCandidates, "xml2abc.py"), xmlSource.replace(/VERSION = 177/, "VERSION = 1"));
+    await assert.rejects(
+      () => applyConverterUpdate({ root, sourceDir: rollbackCandidates, apply: false }),
+      /refusing rollback/
+    );
+  } finally {
+    await fs.promises.rm(root, { recursive: true, force: true });
+  }
+}
+
+await testUpdatePipeline();
 
 let convertersAvailable = true;
 try {

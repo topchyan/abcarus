@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { verifySourcesAgainstLock } from "./lib/converter_sources.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -50,6 +51,8 @@ function main() {
   );
   const manifestPath = path.join(outDir, "manifest.json");
   const hint = `Build them first: npm run converters:build -- --platform ${platform}`;
+
+  verifySourcesAgainstLock(repoRoot);
 
   if (!fs.existsSync(manifestPath)) {
     throw new Error(`Missing frozen converter manifest: ${manifestPath}\n${hint}`);

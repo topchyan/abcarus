@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { CONVERTER_FIXTURES, writeFixtures } from "./lib/converter_fixtures.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -84,72 +85,6 @@ async function compareCommand({ label, pythonCommand, pythonArgs, binaryCommand,
   return { expected, actual };
 }
 
-const FIXTURES = [
-  {
-    name: "basic.abc",
-    content: [
-      "X:1",
-      "T:Equivalence Test — Արամ",
-      "C:Test Composer",
-      "M:4/4",
-      "L:1/4",
-      "K:Dm",
-      "|: D E F G | A B c d | e f g a | d4 :|",
-      "",
-    ].join("\n"),
-  },
-  {
-    name: "microtones.abc",
-    content: [
-      "X:1",
-      "T:Microtones",
-      "M:4/4",
-      "L:1/4",
-      "K:D",
-      "^/2c _/2d =c ^c |",
-      "",
-    ].join("\n"),
-  },
-  {
-    name: "crlf.abc",
-    content: [
-      "X:1",
-      "T:CRLF Tune",
-      "M:3/4",
-      "L:1/8",
-      "K:G",
-      "GAB cde | fga gfe |",
-      "",
-    ].join("\r\n"),
-  },
-  {
-    name: "multitune.abc",
-    content: [
-      "X:1",
-      "T:First",
-      "M:4/4",
-      "L:1/4",
-      "K:C",
-      "C D E F | G A B c |",
-      "",
-      "X:2",
-      "T:Second",
-      "M:6/8",
-      "L:1/8",
-      "K:F",
-      "FGA Bcd | cBA GFE |",
-      "",
-    ].join("\n"),
-  },
-];
-
-function writeFixtures(root) {
-  fs.mkdirSync(root, { recursive: true });
-  for (const fixture of FIXTURES) {
-    fs.writeFileSync(path.join(root, fixture.name), fixture.content);
-  }
-}
-
 async function verifyConverters({ outDir, python, quiet = false } = {}) {
   const platform = platformKey();
   const convertersDir = path.resolve(
@@ -178,9 +113,9 @@ async function verifyConverters({ outDir, python, quiet = false } = {}) {
     const xmlDir = path.join(tmpDir, "xml");
     await fs.promises.mkdir(xmlDir, { recursive: true });
 
-    for (const fixture of FIXTURES) {
+    for (const fixture of CONVERTER_FIXTURES) {
       const inputPath = path.join(fixturesDir, fixture.name);
-      const args = fixture.name === "microtones.abc" ? ["--mus53", inputPath] : [inputPath];
+      const args = [...(fixture.abc2xmlArgs || []), inputPath];
       const xmlResult = await compareCommand({
         label: `abc2xml ${fixture.name}`,
         pythonCommand,
@@ -214,7 +149,7 @@ async function verifyConverters({ outDir, python, quiet = false } = {}) {
 
     const batchDir = path.join(tmpDir, "batch");
     const batchInputs = [];
-    for (const fixture of FIXTURES.slice(0, 3)) {
+    for (const fixture of CONVERTER_FIXTURES.slice(0, 3)) {
       const inputPath = path.join(batchDir, fixture.name);
       await fs.promises.mkdir(batchDir, { recursive: true });
       await fs.promises.writeFile(inputPath, fixture.content);
@@ -260,10 +195,10 @@ async function verifyConverters({ outDir, python, quiet = false } = {}) {
 
   if (!quiet) {
     console.log(
-      `Converter equivalence: OK (${FIXTURES.length} fixtures, batch export, ABC->MusicXML->ABC)`
+      `Converter equivalence: OK (${CONVERTER_FIXTURES.length} fixtures, batch export, ABC->MusicXML->ABC)`
     );
   }
-  return { platform, convertersDir, fixtureCount: FIXTURES.length };
+  return { platform, convertersDir, fixtureCount: CONVERTER_FIXTURES.length };
 }
 
 export { verifyConverters };

@@ -34,8 +34,18 @@ npm run converters:build -- --verify
 `--verify` runs the Python source and the frozen executable on the same fixtures and
 fails if stdout, exit codes, or batch output files differ byte-for-byte.
 
+`third_party/converters/sources.lock.json` records the exact source versions and
+hashes. Update sources through the gated updater, not by hand:
+
+```sh
+npm run converters:update -- --archive <path|https-url>   # dry run
+npm run converters:update -- --archive <path|https-url> --apply
+npm run converters:build -- --verify
+npm run converters:goldens:check
+```
+
 At release time each platform builds its own converters on the target runner, then
-`npm run converters:check` verifies the manifest hashes before packaging.
+`npm run converters:check` verifies the source lock and manifest hashes before packaging.
 
 ## Licensing
 

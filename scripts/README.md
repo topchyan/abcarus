@@ -13,9 +13,11 @@ Details:
 - `build_appimage_local.sh` stages an AppDir for local testing (expects frozen converters under `third_party/converters/linux-x64/`).
 - `build_appimage_release.sh` verifies the frozen converters, builds the AppDir, then runs appimagetool at `../appimagetool/appimagetool-x86_64.AppImage` to generate the final AppImage.
 - `build_appimage.sh` is the AppDir staging script used by the other two scripts; it embeds the frozen `abc2xml`/`xml2abc` executables.
-- `build_converters.mjs` freezes the upstream Python converter scripts with PyInstaller.
+- `build_converters.mjs` freezes the upstream Python converter scripts with PyInstaller and requires `third_party/converters/sources.lock.json`.
+- `apply_converter_update.mjs` updates converter sources through a version/license gate and refreshes the source lock.
 - `verify_converters.mjs` compares frozen output with the Python sources byte-for-byte.
-- `check_converters.mjs` verifies converter hashes and version probes before packaging.
+- `converter_goldens.mjs` checks old-vs-new converter behavior against committed goldens (`--update` accepts changes).
+- `check_converters.mjs` verifies the source lock, converter hashes and version probes before packaging.
 - `install_icons.sh` installs desktop icons for local dev.
 - `context-pack.mjs` generates a single Markdown file ([kitchen/context.md](../kitchen/context.md) by default) with repo state + recent `kitchen/chat-exports/` and `kitchen/debug_dumps/` artifacts for sharing.
 - Local runner scripts live under `scripts/local/` (gitignored).

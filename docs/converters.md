@@ -48,9 +48,12 @@ built on a newer distribution than the supported baseline.
 Useful commands:
 
 ```sh
-npm run converters:build              # build only
+npm run converters:build              # build only (requires sources.lock.json)
 npm run converters:verify             # compare with Python on fixtures
-npm run converters:check              # verify manifest hashes + --version probes
+npm run converters:check              # source lock + manifest hashes + --version probes
+npm run converters:goldens:check      # compare current sources with committed goldens
+npm run converters:goldens:update     # accept intentional output changes
+npm run converters:update -- --help   # update sources through the license/version gate
 ```
 
 ## Packaging
@@ -71,9 +74,68 @@ The main process looks for the executable in this order:
 If the executable is missing, import/export fails with a clear "Converter not
 found" error instead of silently using a different Python.
 
+## Source lock and update gate
+
+The tracked `third_party/converters/sources.lock.json` records the exact source
+version, SHA-256, license family and provenance for both converters. `build`
+and `check` refuse to run when the sources do not match the lock.
+
+Updates go through `scripts/apply_converter_update.mjs` (dry run by default):
+
+```sh
+# one archive containing both abc2xml.py and xml2abc.py
+npm run converters:update -- --archive /path/or/https-url.zip --apply
+
+# two individual .py files / archives / URLs
+npm run converters:update -- --abc2xml <src> --xml2abc <src> --apply
+
+# a directory containing both sources
+npm run converters:update -- --source-dir /path/to/sources --apply
+```
+
+The gate rejects:
+
+- a version lower than the locked one (no accidental rollback);
+- GPL, AGPL, or unrecognized license headers (ABCarus is MIT; LGPL is required);
+- archives that contain only Windows executables or no `abc2xml.py`/`xml2abc.py`.
+
+Accepted inputs are `.py` files, `.zip` archives, directories, or `https://`
+URLs. `--apply` writes both sources and the lock; it does not commit or build.
+After applying:
+
+```sh
+npm run converters:build -- --verify
+npm run converters:goldens:check
+npm run test:converters
+npm run test:musicxml-batch
+```
+
+Note: the author's site currently offers Windows `.exe` archives for 271/179,
+and the GitHub "Python script" link reports older 118/117 sources. The update
+tool therefore refuses archives without Python sources; obtain the matching
+source from the author instead of pulling a stale mirror.
+
+## Golden regression (old vs new)
+
+`devtools/converters_harness/golden/` stores the 268/177 output for the four
+fixtures. `converters:goldens:check` runs the current Python sources against
+those files; any behavior change is printed with the differing line and the
+actual output is written under `kitchen/tools/converter-goldens/actual/`.
+
+If the change is intentional:
+
+1. review the diff;
+2. run `npm run converters:goldens:update`;
+3. commit the updated `golden/` files together with the source update.
+
+This is separate from `--verify`: `--verify` checks that freezing preserved the
+*current* source behavior, while the goldens catch behavior changes coming from
+a new upstream version.
+
 ## Licensing
 
-- `abc2xml` and `xml2abc`: LGPL-2.1-or-later. Sources and licenses remain in
+- `abc2xml` and `xml2abc`: LGPL, as declared in their source headers (the
+  header does not name a specific LGPL version). Sources and licenses remain in
   `third_party/abc2xml/` and `third_party/xml2abc/`.
 - PyInstaller bootloader: GPL-2.0 with the upstream exception that permits
   distributing bundled applications.
@@ -87,7 +149,11 @@ this repository to keep that review straightforward.
 
 ## Upgrading a converter
 
-1. Update the upstream script (and its `VERSION`) under `third_party/`.
-2. Rebuild: `npm run converters:build -- --verify`.
-3. Run `npm run test:converters` and `npm run test:musicxml-batch`.
-4. Commit the source change; build artifacts stay untracked.
+1. Obtain the new Python sources (`.py`/ZIP/dir) from the author.
+2. Dry-run: `npm run converters:update -- --archive <src>` (or explicit sources).
+3. Apply: add `--apply`; review the printed version/license summary.
+4. Build and verify: `npm run converters:build -- --verify`.
+5. Check goldens: `npm run converters:goldens:check`; review and accept changes.
+6. Run `npm run test:converters` and `npm run test:musicxml-batch`.
+7. Commit the two sources, `sources.lock.json` and any accepted goldens; build
+   artifacts stay untracked.

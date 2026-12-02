@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-02T00:00:00.000Z",
+  "build": {
+    "python": "3.11",
+    "pyinstaller": "6.22.3"
+  },
+  "converters": {
+    "abc2xml": {
+      "version": "268",
+      "sourceFile": "third_party/abc2xml/abc2xml.py",
+      "sha256": "76cd2c5c4fc44b28ab2ce923f196d23d09b93fcefa8cfa90a10754d38e15b56e",
+      "license": "LGPL",
+      "licenseNote": "Header declares the Lesser GNU General Public License but does not name a version.",
+      "upstream": {
+        "homepage": "https://wim.vree.org/svgParse/abc2xml.html",
+        "source": "vendored snapshot; exact upstream revision was not recorded",
+        "retrievedAt": "2026-01-07"
+      }
+    },
+    "xml2abc": {
+      "version": "177",
+      "sourceFile": "third_party/xml2abc/xml2abc.py",
+      "sha256": "6957bd88cdeedafa7a7cc5e2eec3f3ffc6449ef84e5337c46f0aa673f83725b4",
+      "license": "LGPL",
+      "licenseNote": "Header declares the Lesser GNU General Public License but does not name a version.",
+      "upstream": {
+        "homepage": "https://wim.vree.org/svgParse/xml2abc.html",
+        "source": "vendored snapshot; exact upstream revision was not recorded",
+        "retrievedAt": "2026-08-07"
+      }
+    }
+  }
+}
