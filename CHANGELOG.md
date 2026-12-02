@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+
+
+## [1.15.0] - 2026-12-02
 ### Added
 - Continuous integration for pull requests and every push to `master`: code tests on Linux, Windows and macOS, UI smokes on Linux under `xvfb`, plus ESLint and a formatting check.
 - One test runner (`tests/run-all.mjs`, wired to `npm run test:quick` and `npm test`) discovers every `test:*` script, replacing the hand-maintained chain that left 23 of 86 harnesses out of the default run. `--list`, `--filter`, `--bail`, `--verbose` and `--timeout` are available.
