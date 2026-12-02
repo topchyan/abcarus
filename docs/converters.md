@@ -80,6 +80,11 @@ found" error instead of silently using a different Python.
 - Embedded Python runtime: Python Software Foundation License, preserved in
   `third_party/converters/PYTHON-LICENSE.txt`.
 
+Because the LGPL converters are embedded in a single-file executable, review
+the LGPL relinking/source-offer obligations before a public binary release. The
+sources, licenses, build scripts and PyInstaller version are all published in
+this repository to keep that review straightforward.
+
 ## Upgrading a converter
 
 1. Update the upstream script (and its `VERSION`) under `third_party/`.
