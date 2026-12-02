@@ -30,7 +30,8 @@ ABCarus is a small Electron desktop app for working with ABC notation:
 ## “Where to look” (in order)
 
 1) [AGENTS.md](AGENTS.md) — repo-specific agent notes + constraints.
-2) [WORKFLOW.md](WORKFLOW.md) — day-to-day workflow, release flow, debug flags, “what not to commit”.
+2) [AGENT_LESSONS.md](AGENT_LESSONS.md) — known CI/packaging/correctness traps.
+3) [WORKFLOW.md](WORKFLOW.md) — day-to-day workflow, release flow, debug flags, “what not to commit”.
 3) [README.md](../README.md) — user-facing overview and quick commands.
 4) `docs/` — deeper docs and release notes/checklists.
 5) `docs/midi2abc-microtones.md` — microtone behavior in abc2svg and

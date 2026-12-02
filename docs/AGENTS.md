@@ -9,6 +9,10 @@ This repo is a small Electron app for working with ABC notation.
 - Install deps: `npm install`
 - Run app: `npm start`
 
+## Known failure modes
+See [AGENT_LESSONS.md](AGENT_LESSONS.md) before changing CI, packaging,
+Windows/macOS behavior, path grants, SVG geometry, or `.mxl` handling.
+
 ## Project layout
 - `src/main/` Electron main process (window, IPC, menu).
 - `src/preload.js` Preload bridge for renderer IPC.
@@ -31,8 +35,11 @@ This repo is a small Electron app for working with ABC notation.
 - `abc2abc` binary from abcMIDI on PATH for `abc2abc` transforms.
 
 ## Tests
-- No automated tests are set up; validate changes by running the app.
-- When changing file operations (rename/move/write), test with:
+- Fast gate: `npm run test:quick` (all code harnesses through `tests/run-all.mjs`).
+- Full gate: `npm run test:release-preflight` before a release.
+- UI-only: `npm test` (needs a display) or a single `test:*` script.
+- Lint: `npm run lint`; formatting: `npm run format:check`.
+- When changing file operations (rename/move/write), also test:
   - read-only file / permission errors
   - file modified on disk between index and write
   - paths with spaces and non-ASCII characters
