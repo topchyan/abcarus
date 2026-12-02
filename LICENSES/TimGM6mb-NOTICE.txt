@@ -1,0 +1,18 @@
+TimGM6mb.sf2
+
+Author: Tim Brechbill
+File: third_party/sf2/TimGM6mb.sf2
+Version: v1.1 (CRC32 D6FF6F31, SHA-256 c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854)
+Upstream pages: https://timbrechbill.com/saxguru/Timidity.php
+                https://musical-artifacts.com/artifacts/10324
+
+License status: GPL-2.0-only per Debian/MuseScore documentation. A Musical
+Artifacts upload of the same v1.1 file is marked Public Domain, but that claim
+has not been confirmed by the author and is treated as unresolved.
+
+The GPLv2 text is in LICENSES/GPL-2.0-only.txt. This is a standalone SF2 data
+file; it is not linked into ABCarus code. Whether the SF2 file is the preferred
+form for modification (GPLv2 Corresponding Source) is not established; no
+assumption is made here.
+
+This notice records the current state; it is not a legal opinion.

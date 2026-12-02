@@ -28,9 +28,9 @@
     "converters:check": "node scripts/check_converters.mjs",
     "converters:goldens:check": "node scripts/converter_goldens.mjs",
     "converters:goldens:update": "node scripts/converter_goldens.mjs --update",
-    "predist:dir": "node scripts/check_converters.mjs",
-    "predist:win": "node scripts/check_converters.mjs",
-    "predist:mac": "node scripts/check_converters.mjs",
+    "predist:dir": "node scripts/check_converters.mjs && node scripts/check_license_files.mjs",
+    "predist:win": "node scripts/check_converters.mjs && node scripts/check_license_files.mjs",
+    "predist:mac": "node scripts/check_converters.mjs && node scripts/check_license_files.mjs",
     "dist:dir": "electron-builder --dir",
     "dist:win": "electron-builder --win --x64",
     "dist:mac": "electron-builder --mac",
@@ -67,6 +67,7 @@
     "test:abc2svg-upgrade": "node devtools/abc2svg_upgrade_harness/run_tests.js",
     "test:abc2svg-runtime": "node scripts/abc2svg_runtime.mjs verify",
     "test:abc2svg-runtime-update": "node devtools/abc2svg_runtime_update_harness/run_tests.mjs",
+    "test:license-files": "node scripts/check_license_files.mjs",
     "test:drum-payload": "node devtools/drum_payload_harness/run_tests.mjs",
     "test:charset": "node devtools/charset_harness/run_tests.js",
     "test:focus-playback": "node devtools/focus_playback_harness/run_tests.js",
@@ -196,6 +197,7 @@
       "!**/*.map"
     ],
     "asar": true,
+    "afterPack": "scripts/after_pack_license_check.cjs",
     "asarUnpack": [
       "third_party/midi2abc/**",
       "third_party/converters/**"

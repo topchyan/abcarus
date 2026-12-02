@@ -255,5 +255,7 @@ These are personal sources of inspiration and gratitude, separate from the techn
 
 ABCarus source code is licensed under the MIT License.
 
-This project uses third-party components, including abc2svg (LGPL) and CodeMirror (MIT).
-See [NOTICE.md](NOTICE.md) for details.
+Third-party components remain under their respective licenses. See
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for the component registry and
+[LICENSES/](LICENSES/) for the full license texts; [NOTICE.md](NOTICE.md) contains
+the attribution notices.

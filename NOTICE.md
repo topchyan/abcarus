@@ -1,58 +1,57 @@
 # Third-Party Notices
 
-This project includes third-party software components.
+ABCarus first-party source is licensed under the MIT License (see `LICENSE`).
+Third-party components remain under their respective licenses.
+
+This file contains attribution. The component-level registry, source/obligation
+notes and open questions are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md);
+full license texts are in [LICENSES/](LICENSES/).
 
 ---
 
 ## abc2svg
 
-ABCarus uses **abc2svg** for rendering and basic playback of ABC notation.
+ABCarus uses **abc2svg** for rendering and playback of ABC notation.
 
-- Project: abc2svg
 - Author: Jean-François Moine
-- License: GNU Lesser General Public License (LGPL)
+- License: LGPL-3.0-or-later (`LICENSES/LGPL-3.0.txt`)
+- Source: vendored under `third_party/abc2svg/`
 - Website: https://chiselapp.com/user/moinejf/repository/abc2svg
 
-abc2svg is used as an external library.
-
 Local patches:
-- `third_party/abc2svg/abc2mid`: load `util/drum.js` to avoid a crash when generating MIDI from tunes that use `%%MIDI drum*`.
+- `third_party/abc2svg/abc2mid`: load `util/drum.js` to avoid a crash when
+  generating MIDI from tunes that use `%%MIDI drum*`.
+
+The `Scc1t2` sample files bundled with abc2svg have no separate license in the
+vendored tree; see `LICENSES/Scc1t2-UNRESOLVED.txt`.
 
 ---
 
-## abc2xml
+## abc2xml and xml2abc
 
-ABCarus includes **abc2xml** for converting ABC to MusicXML.
+ABCarus includes **abc2xml** and **xml2abc** for MusicXML conversion.
 
-- Project: abc2xml
-- Author: Willem G. Vree
-- License: GNU Lesser General Public License (LGPL)
-- Website: https://wim.vree.org/svgParse/abc2xml.html
+- Author: Willem G. Vree and contributors
+- Sources: `third_party/abc2xml/abc2xml.py` (VERSION 268),
+  `third_party/xml2abc/xml2abc.py` (VERSION 177)
+- License: GNU Lesser General Public License; the exact version is
+  **unresolved** because the headers do not name it. Both LGPL-2.1 and LGPL-3.0
+  texts are included in `LICENSES/`; see
+  `LICENSES/abc2xml-xml2abc-NOTICE.txt`.
+- Websites: https://wim.vree.org/svgParse/abc2xml.html,
+  https://wim.vree.org/svgParse/xml2abc.html
 
-abc2xml is used as an external tool.
-
----
-
-## xml2abc
-
-ABCarus includes **xml2abc** for converting MusicXML to ABC.
-
-- Project: xml2abc
-- Author: Willem G. Vree
-- License: GNU Lesser General Public License (LGPL)
-- Website: https://wim.vree.org/svgParse/xml2abc.html
-
-xml2abc is used as an external tool.
+Frozen executables are built from these sources by
+`scripts/build_converters.mjs`; the sources remain in the repository.
 
 ---
 
 ## midi2abc
 
-ABCarus includes **midi2abc** for experimental MIDI to ABC import.
+ABCarus includes **midi2abc** for MIDI to ABC import.
 
-- Project: midi2abc
 - Author: marmooo
-- License: MIT License
+- License: MIT (`third_party/midi2abc/LICENSE`)
 - Website: https://github.com/marmooo/midi2abc
 
 Upstream attribution notes:
@@ -61,77 +60,62 @@ Upstream attribution notes:
 
 ---
 
-## PyInstaller / Python runtime (frozen converters)
+## Frozen converter runtime (PyInstaller / Python)
 
 ABCarus ships `abc2xml` and `xml2abc` as frozen single-file executables built
 with PyInstaller. The Python interpreter is embedded in those executables; it is
 not a separate bundled runtime.
 
-- Project: Python
-- License: Python Software Foundation License (PSF)
-- License file: `third_party/converters/PYTHON-LICENSE.txt`
-- Website: https://www.python.org/
-
-- Project: PyInstaller
-- License: GPL-2.0-or-later with the PyInstaller bootloader exception
-- Website: https://pyinstaller.org/
+- Python: PSF-2.0 (`LICENSES/PSF-2.0.txt`), https://www.python.org/
+- PyInstaller: GPL-2.0-or-later with the bootloader exception
+  (`LICENSES/PyInstaller-exception.txt`), https://pyinstaller.org/
+- Exact build versions: `third_party/converters/sources.lock.json`
 
 ---
 
 ## SoundFonts (SF2)
 
-ABCarus ships one SF2 soundfont for playback. Licensing varies by file.
+### TimGM6mb.sf2
 
-### TimGM6mb (TimGM6mb.sf2)
 - Author: Tim Brechbill
-- Website: https://timbrechbill.com/saxguru/
-- License: GNU General Public License (GPL)
-- Note: MuseScore 1.0 shipped with this soundfont
+- File: `third_party/sf2/TimGM6mb.sf2` (v1.1)
+- License: **GPL-2.0-only** per Debian/MuseScore documentation
+  (`LICENSES/GPL-2.0-only.txt`); see the unresolved PD claim in
+  `LICENSES/TimGM6mb-NOTICE.txt`.
+- Website: https://timbrechbill.com/saxguru/Timidity.php
 
-If you need full attribution or exact licensing terms for any SF2 file, refer to
-the original distribution sources.
+This is a standalone SF2 data file, not code linked into ABCarus. No legal
+conclusion is made here about aggregation or the preferred form for
+modification.
 
 ---
 
 ## Notation fonts (SMuFL)
 
-ABCarus may ship additional notation/text fonts for abc2svg rendering.
+Included fonts are distributed under the SIL Open Font License 1.1
+(`LICENSES/OFL-1.1.txt`):
 
-Included fonts (SIL Open Font License 1.1 / OFL):
 - Bravura / BravuraText — Steinberg / SMuFL project
 - Petaluma / PetalumaText / PetalumaScript — Steinberg
 - Leland / LelandText — MuseScore
 - MuseJazz / MuseJazzText — MuseScore
-- Golden Age — Don Rice (curated by Ben Byram-Wigfield)
-- Ekmelos — Thomas Richter
+- Golden Age — Don Rice, curated by Ben Byram-Wigfield; Reserved Font Name
+  (`LICENSES/OFL-1.1-GoldenAge.txt`)
+- Ekmelos — Thomas Richter; Reserved Font Name
+  (`LICENSES/OFL-1.1-Ekmelos.txt`)
 
-License:
-- SIL Open Font License 1.1
-- License text: `assets/fonts/notation/OFL.txt`
-  - Golden Age license text: `assets/fonts/notation/LICENSE-GOLDEN-AGE.txt` (Reserved Font Name applies)
-  - Ekmelos license text: `assets/fonts/notation/LICENSE-EKMELOS.txt` (Reserved Font Name applies)
-
-These fonts are bundled for rendering only; they are not sold separately.
+These fonts are bundled as separate font data files for rendering only; they
+are not sold separately.
 
 ---
 
 ## Editor fonts
 
-ABCarus ships DejaVu Sans Mono so ABC notation and Armenian lyrics use the
-same monospaced character grid on every supported platform.
-
-- Project: DejaVu fonts
-- Website: https://dejavu-fonts.github.io/
-- License: Bitstream Vera / DejaVu Fonts license
-- License text: `assets/fonts/editor/dejavu-sans-mono/LICENSE.txt`
-
----
-
-### Noto Sans Mono
-- Copyright: The Noto Project Authors
-- License: SIL Open Font License 1.1
-- License text: `assets/fonts/editor/noto-sans-mono/OFL.txt`
-- Project: https://github.com/notofonts/latin-greek-cyrillic
+- **DejaVu Sans Mono** — Bitstream Vera / DejaVu license
+  (`LICENSES/Bitstream-Vera.txt`), https://dejavu-fonts.github.io/
+- **Noto Sans Mono** — SIL OFL 1.1
+  (`assets/fonts/editor/noto-sans-mono/OFL.txt`),
+  https://github.com/notofonts/latin-greek-cyrillic
 
 ---
 
@@ -139,9 +123,17 @@ same monospaced character grid on every supported platform.
 
 ABCarus uses **CodeMirror** as the text editor component.
 
-- Project: CodeMirror
-- License: MIT License
+- License: MIT (`LICENSES/CodeMirror-MIT.txt`)
 - Website: https://codemirror.net/
+
+---
+
+## Lucide icons
+
+ABCarus uses **Lucide** SVG icons for toolbar/UI controls.
+
+- License: ISC (`LICENSES/Lucide-ISC.txt`)
+- Website: https://lucide.dev/
 
 ---
 
@@ -149,8 +141,7 @@ ABCarus uses **CodeMirror** as the text editor component.
 
 ABCarus vendors **Tabulator** for tabular UI components.
 
-- Project: Tabulator
-- License: MIT License
+- License: MIT (`third_party/tabulator/LICENSE`)
 - Website: https://tabulator.info/
 
 ---
@@ -159,28 +150,30 @@ ABCarus vendors **Tabulator** for tabular UI components.
 
 ABCarus vendors **qrcodejs** for local QR code generation.
 
-- Project: qrcodejs
 - Author: davidshimjs
-- License: MIT License
+- License: MIT (`third_party/qrcodejs/LICENSE`)
 - Website: https://github.com/davidshimjs/qrcodejs
-- Local files: `third_party/qrcodejs/qrcode.js`, `third_party/qrcodejs/LICENSE`
 
 ---
 
-## Electron
+## Electron and Node.js
 
-This application is built using Electron.
+ABCarus is built with **Electron**; Electron includes Node.js and Chromium.
 
-- Project: Electron
-- License: MIT License
-- Website: https://www.electronjs.org/
+- Electron: MIT (`LICENSES/Electron-MIT.txt`), https://www.electronjs.org/
+- Node.js: MIT; see the Electron/Chromium notices
+- Chromium: third-party notice bundle `LICENSES.chromium.html` in packaged
+  artifacts
 
 ---
 
-## Node.js
+## Open items
 
-Electron includes Node.js.
+The registry marks these as unresolved rather than cleared:
 
-- Project: Node.js
-- License: MIT License
-- Website: https://nodejs.org/
+- exact LGPL version of abc2xml/xml2abc 268/177;
+- `Scc1t2` sample license;
+- TimGM6mb PD claim / preferred source form;
+- exact Lucide upstream version.
+
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for details.

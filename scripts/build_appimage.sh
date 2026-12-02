@@ -87,6 +87,23 @@ else
   )
 fi
 
+cp "${repo_root}/LICENSE" "${resources_app}/LICENSE"
+cp "${repo_root}/NOTICE.md" "${resources_app}/NOTICE.md"
+cp "${repo_root}/THIRD_PARTY_LICENSES.md" "${resources_app}/THIRD_PARTY_LICENSES.md"
+rm -rf "${resources_app}/LICENSES"
+cp -a "${repo_root}/LICENSES" "${resources_app}/LICENSES"
+for license_file in \
+  "${resources_app}/LICENSE" \
+  "${resources_app}/NOTICE.md" \
+  "${resources_app}/THIRD_PARTY_LICENSES.md" \
+  "${resources_app}/LICENSES/GPL-2.0-only.txt" \
+  "${resources_app}/LICENSES/LGPL-3.0.txt"; do
+  if [[ ! -f "${license_file}" ]]; then
+    echo "Missing license payload: ${license_file}"
+    exit 1
+  fi
+done
+
 cat > "${usr_dir}/bin/${app_name}" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail

@@ -35,6 +35,7 @@ Where to find:
 - Frozen import/export converters are built and verified: `npm run converters:build -- --verify`
   (needs Python 3.11+ and PyInstaller 6.22.3 on the build machine; see [docs/converters.md](converters.md)).
 - Converter behavior is unchanged or intentionally accepted: `npm run converters:goldens:check`.
+- License payload is complete: `npm run test:license-files` (also part of `test:release-preflight`).
 - AppImage toolchain is available (see [scripts/README.md](../scripts/README.md)).
 
 ## Local-only files (do not commit)

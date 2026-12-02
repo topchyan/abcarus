@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Converter updates go through a tracked source lock, a version/license gate and a golden old-vs-new regression: `npm run converters:update` refuses GPL-family sources and version rollbacks, while `npm run converters:goldens:check` shows behavioral changes from a new upstream release. `--apply --verify` runs the build, golden and converter tests and restores the previous sources, lock and binaries if any of them fail.
 - abc2svg runtime upgrades support a transactional `--verify`: the previous runtime, `config/abc2svg-runtime.json` and `patches/abc2svg` are restored if runtime, upgrade, playback, diagnostics or measures harnesses fail.
 - Frozen-converter CI is a dedicated path-filtered workflow that builds and verifies on Linux, macOS and Windows whenever converter sources or tooling change.
+- A central third-party license registry (`THIRD_PARTY_LICENSES.md`), full license texts under `LICENSES/`, and packaging checks that verify the notices ship in app.asar/AppImage artifacts. Unresolved items (converter LGPL version, `Scc1t2`, TimGM6mb provenance) are recorded explicitly rather than assumed.
 
 ### Security
 - Scanning a library no longer widens file access on its own: `library:scan` and `library:scan-discover` validate the folder instead of adding any renderer-supplied root to the allowlist (one `scanLibrary("/")` call used to unlock the whole filesystem), and `mobile-library:share` validates its root the same way.
