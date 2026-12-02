@@ -7,7 +7,7 @@ need Python installed.
 
 ## Why frozen executables
 
-- No system-Python dependency and no 400+ MB bundled Python distribution.
+- No system-Python dependency and no large bundled Python distribution (~230 MB even after pruning in the previous release builds).
 - Upstream converter sources stay untouched; only the packaging changes.
 - Each platform builds its own executable on its own CI runner.
 - Output is checked byte-for-byte against the Python source before packaging.

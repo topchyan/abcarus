@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Following playback no longer rescans every note and bar of the score on each playhead update: the focus highlight now uses a per-render geometry index (binary searches instead of whole-SVG queries), and the follow bar lookup no longer walks the full bar list on every cursor move.
 - Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
-- MusicXML import/export no longer needs a bundled Python runtime or system Python; the frozen converters embed the interpreter and shrink the release payload by roughly 400 MB. MIDI import always uses the pure-JavaScript `midi2abc` backend.
+- MusicXML import/export no longer needs a bundled Python runtime or system Python; the frozen converters embed the interpreter and replace a roughly 230 MB pruned Python runtime with about 16 MB of executables per platform. MIDI import always uses the pure-JavaScript `midi2abc` backend.
 
 ### Removed
 - The built-in music21 ABC collection import (`Library -> Import Built-in ABC Collection…`), its IPC channel, and its test harness. The collection was a byproduct of the removed music21 dependency.
