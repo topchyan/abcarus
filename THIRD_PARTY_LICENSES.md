@@ -25,7 +25,7 @@ licenses.
 | qrcodejs | bundled | MIT | `third_party/qrcodejs/LICENSE`, `LICENSES/qrcodejs-MIT.txt` | Keep MIT text. |
 | armenian-transliteration | 3.0.0 | ISC | `third_party/armenian-transliteration/LICENSE`, `LICENSES/armenian-transliteration-ISC.txt` | Keep ISC notice. |
 | Lucide UI icons | bundled SVGs | ISC | `assets/icons/ui/*.svg`, full text in `LICENSES/Lucide-ISC.txt` | Keep ISC copyright/notice. |
-| TimGM6mb.sf2 | v1.1, 5.7 MB | GPL-2.0-only per Debian/MuseScore; PD claim **UNRESOLVED** | `third_party/sf2/TimGM6mb.sf2`, `LICENSES/TimGM6mb-NOTICE.txt` | Full GPLv2 text included. Standalone SF2 data file; aggregation argument is not a legal conclusion. Author’s site has no license text and serves the older broken v1.0. |
+| TimGM6mb.sf2 | v1.1, 5.7 MB | GPL-2.0-only per Debian/MuseScore; PD claim **UNRESOLVED** | `third_party/sf2/TimGM6mb.sf2`, `LICENSES/TimGM6mb-NOTICE.txt` | Full GPLv2 text included. Standalone SF2 data file; aggregation argument is not a legal conclusion. Author’s site has no license text and serves the older broken v1.0. Dell’s “GPL-2, GPL-3+” listing is the Debian package split (SF2 = GPL-2; `debian/*` = GPL-3+), not a dual license for the SF2. |
 | Notation fonts | Bravura/Petaluma/Leland/MuseJazz | SIL OFL 1.1 | `assets/fonts/notation/*`, `LICENSES/OFL-1.1.txt` | Unmodified files remain OFL; keep OFL notice. Separate data files, not app code. |
 | Golden Age | OFL 1.1, Reserved Font Name | OFL 1.1 | `LICENSES/OFL-1.1-GoldenAge.txt` | Keep reserved-name notice. |
 | Ekmelos | OFL 1.1, Reserved Font Name | OFL 1.1 | `LICENSES/OFL-1.1-Ekmelos.txt` | Keep reserved-name notice. |

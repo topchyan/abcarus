@@ -10,6 +10,14 @@ License status: GPL-2.0-only per Debian/MuseScore documentation. A Musical
 Artifacts upload of the same v1.1 file is marked Public Domain, but that claim
 has not been confirmed by the author and is treated as unresolved.
 
+Debian package 1.3-5 contains two different license stanzas:
+- Files: TimGM6mb.sf2 -> License: GPL-2
+- Files: debian/* -> License: GPL-3+
+Dell's third-party license listing for the .deb shows "GPL-2, GPL-3+"; that is
+the package-level combination, not a dual license for the SF2. The GPL-3+ stanza
+covers Debian packaging only.
+Source: https://metadata.ftp-master.debian.org/changelogs/main/t/timgm6mb-soundfont/timgm6mb-soundfont_1.3-5_copyright
+
 The GPLv2 text is in LICENSES/GPL-2.0-only.txt. This is a standalone SF2 data
 file; it is not linked into ABCarus code. Whether the SF2 file is the preferred
 form for modification (GPLv2 Corresponding Source) is not established; no
