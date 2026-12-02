@@ -154,6 +154,15 @@ async function testUpdatePipeline() {
     assert.equal(lockAfter.converters.xml2abc.version, "178");
     assert.match(await fs.promises.readFile(targetAbc, "latin1"), /VERSION = 269/);
 
+    const platformKey = process.platform === "win32"
+      ? "win-x64"
+      : process.platform === "darwin"
+        ? (process.arch === "arm64" ? "darwin-arm64" : "darwin-x64")
+        : "linux-x64";
+    const platformDir = path.join(root, "third_party", "converters", platformKey);
+    await fs.promises.mkdir(platformDir, { recursive: true });
+    await fs.promises.writeFile(path.join(platformDir, "old.bin"), "old");
+
     const archivePath = path.join(root, "candidates.zip");
     await fs.promises.writeFile(archivePath, buildZip([
       { name: "pkg/abc2xml.py", data: abcSource.replace(/VERSION = 268/, "VERSION = 270") },
@@ -162,19 +171,55 @@ async function testUpdatePipeline() {
     const archiveDryRun = await applyConverterUpdate({ root, archive: archivePath, apply: false });
     assert.deepEqual(archiveDryRun.changed, ["abc2xml", "xml2abc"]);
 
+    let failedVerify = null;
+    try {
+      await applyConverterUpdate({
+        root,
+        archive: archivePath,
+        apply: true,
+        verify: true,
+        verifyRunner: async ({ root: checkRoot }) => {
+          await fs.promises.writeFile(path.join(checkRoot, "third_party", "converters", platformKey, "new.bin"), "new");
+          throw new Error("simulated build failure");
+        },
+      });
+      assert.fail("verification failure must reject");
+    } catch (error) {
+      failedVerify = error;
+    }
+    assert.match(failedVerify.message, /verification failed/);
+    assert.match(failedVerify.message, /restored/);
+    const lockAfterRollback = JSON.parse(await fs.promises.readFile(path.join(root, "third_party", "converters", "sources.lock.json"), "utf8"));
+    assert.equal(lockAfterRollback.converters.abc2xml.version, "269");
+    assert.match(await fs.promises.readFile(targetAbc, "latin1"), /VERSION = 269/);
+    assert.equal(await fs.promises.readFile(path.join(platformDir, "old.bin"), "utf8"), "old");
+    await assert.rejects(() => fs.promises.access(path.join(platformDir, "new.bin")), /ENOENT/);
+
+    const verifiedApply = await applyConverterUpdate({
+      root,
+      archive: archivePath,
+      apply: true,
+      verify: true,
+      verifyRunner: async () => {},
+    });
+    assert.equal(verifiedApply.verified, true);
+    const lockAfterVerify = JSON.parse(await fs.promises.readFile(path.join(root, "third_party", "converters", "sources.lock.json"), "utf8"));
+    assert.equal(lockAfterVerify.converters.abc2xml.version, "270");
+    assert.equal(lockAfterVerify.converters.xml2abc.version, "180");
+
     const sameVersionCandidates = path.join(root, "same-version-candidates");
     await fs.promises.mkdir(sameVersionCandidates, { recursive: true });
     await fs.promises.writeFile(
       path.join(sameVersionCandidates, "abc2xml.py"),
-      abcSource.replace(/VERSION = 268/, "VERSION = 269") + "\n# same-version source change\n"
+      abcSource.replace(/VERSION = 268/, "VERSION = 270") + "\n# same-version source change\n"
     );
     await fs.promises.writeFile(
       path.join(sameVersionCandidates, "xml2abc.py"),
-      xmlSource.replace(/VERSION = 177/, "VERSION = 178") + "\n# same-version source change\n"
+      xmlSource.replace(/VERSION = 177/, "VERSION = 180") + "\n# same-version source change\n"
     );
     await assert.rejects(
       () => applyConverterUpdate({ root, sourceDir: sameVersionCandidates, apply: false }),
-      /VERSION is still 269/
+      /VERSION is still 270/
     );
     const sameVersionApplied = await applyConverterUpdate({
       root,

@@ -93,6 +93,20 @@ npm run converters:update -- --abc2xml <src> --xml2abc <src> --apply
 npm run converters:update -- --source-dir /path/to/sources --apply
 ```
 
+For a transactional update, add `--verify`:
+
+```sh
+npm run converters:update -- --archive <src> --apply --verify --python python3
+```
+
+`--verify` runs `converters:build --verify`, `converters:check`,
+`converters:goldens:check`, `test:converters` and `test:musicxml-batch`. If any
+step fails, the previous sources, `sources.lock.json` and platform binaries are
+restored automatically. It is strict by design: a behavior change in the new
+upstream version makes `goldens:check` fail and rolls the update back. For an
+intentional behavior change, first run without `--verify`, review and accept the
+goldens, then run the checks manually.
+
 The gate rejects:
 
 - a version lower than the locked one (no accidental rollback);
@@ -101,7 +115,7 @@ The gate rejects:
 
 Accepted inputs are `.py` files, `.zip` archives, directories, or `https://`
 URLs. `--apply` writes both sources and the lock; it does not commit or build.
-After applying:
+After a non-transactional `--apply`, run:
 
 ```sh
 npm run converters:build -- --verify

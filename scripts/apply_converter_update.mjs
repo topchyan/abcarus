@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   CONVERTER_DEFS,
@@ -50,6 +51,91 @@ function parseArgs(argv) {
 function sourceLabel(value) {
   if (/^https:\/\//i.test(value)) return value;
   return `local: ${path.basename(value)}`;
+}
+
+function converterPlatformKey() {
+  if (process.platform === "win32") return "win-x64";
+  if (process.platform === "darwin") return process.arch === "arm64" ? "darwin-arm64" : "darwin-x64";
+  if (process.platform === "linux") return "linux-x64";
+  throw new Error(`Unsupported platform: ${process.platform}-${process.arch}`);
+}
+
+function snapshotState(root) {
+  const snapshot = {
+    dir: fs.mkdtempSync(path.join(os.tmpdir(), "abcarus-converter-rollback-")),
+    files: {},
+    lock: null,
+    platformDir: path.join(root, "third_party", "converters", converterPlatformKey()),
+    platformBackup: null,
+  };
+  for (const def of Object.values(CONVERTER_DEFS)) {
+    const sourcePath = path.join(root, def.sourceFile);
+    snapshot.files[def.sourceFile] = fs.existsSync(sourcePath)
+      ? { buffer: fs.readFileSync(sourcePath), mode: fs.statSync(sourcePath).mode }
+      : null;
+  }
+  const lockFile = lockPath(root);
+  if (fs.existsSync(lockFile)) snapshot.lock = { buffer: fs.readFileSync(lockFile), mode: fs.statSync(lockFile).mode };
+  if (fs.existsSync(snapshot.platformDir)) {
+    snapshot.platformBackup = path.join(snapshot.dir, "platform");
+    fs.cpSync(snapshot.platformDir, snapshot.platformBackup, { recursive: true });
+  }
+  return snapshot;
+}
+
+function restoreState(snapshot) {
+  const repoRoot = path.resolve(snapshot.platformDir, "..", "..", "..");
+  for (const [relativePath, saved] of Object.entries(snapshot.files)) {
+    const absolute = path.join(repoRoot, relativePath);
+    if (!saved) {
+      fs.rmSync(absolute, { force: true });
+      continue;
+    }
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, saved.buffer, { mode: saved.mode & 0o777 });
+  }
+  const lockFile = path.join(repoRoot, "third_party", "converters", "sources.lock.json");
+  if (snapshot.lock) {
+    fs.mkdirSync(path.dirname(lockFile), { recursive: true });
+    fs.writeFileSync(lockFile, snapshot.lock.buffer, { mode: snapshot.lock.mode & 0o777 });
+  } else {
+    fs.rmSync(lockFile, { force: true });
+  }
+  if (snapshot.platformBackup) {
+    fs.rmSync(snapshot.platformDir, { recursive: true, force: true });
+    fs.cpSync(snapshot.platformBackup, snapshot.platformDir, { recursive: true });
+  } else {
+    fs.rmSync(snapshot.platformDir, { recursive: true, force: true });
+  }
+  fs.rmSync(snapshot.dir, { recursive: true, force: true });
+}
+
+function npmCommand() {
+  return process.platform === "win32" ? "npm.cmd" : "npm";
+}
+
+function runNpm(root, args) {
+  const result = spawnSync(npmCommand(), args, {
+    cwd: root,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(`Command failed (${result.status}): npm ${args.join(" ")}`);
+  }
+}
+
+function runVerification({ root, python }) {
+  const buildArgs = ["run", "-s", "converters:build", "--", "--verify"];
+  if (python) buildArgs.push("--python", python);
+  runNpm(root, buildArgs);
+  runNpm(root, ["run", "-s", "converters:check"]);
+  const goldenArgs = ["run", "-s", "converters:goldens:check"];
+  if (python) goldenArgs.push("--", "--python", python);
+  runNpm(root, goldenArgs);
+  runNpm(root, ["run", "-s", "test:converters"]);
+  runNpm(root, ["run", "-s", "test:musicxml-batch"]);
 }
 
 async function downloadToUpd(root, url) {
@@ -198,9 +284,15 @@ export async function applyConverterUpdate({
   explicit = {},
   apply = false,
   allowSameVersion = false,
+  verify = false,
+  verifyRunner = null,
+  python = "",
   tempRoot = os.tmpdir(),
 } = {}) {
+  if (verify && !apply) throw new Error("--verify requires --apply");
   const tempDir = fs.mkdtempSync(path.join(tempRoot, "abcarus-converter-update-"));
+  let snapshot = null;
+  let wrote = false;
   try {
     const preparedArchive = archive
       ? await materializeInput(archive, root, tempDir)
@@ -268,18 +360,49 @@ export async function applyConverterUpdate({
       return { applied: false, changed: effective.map((u) => u.name), summary, updates };
     }
 
-    for (const update of effective) {
-      const def = CONVERTER_DEFS[update.name];
-      atomicCopy(update.file, path.join(root, def.sourceFile));
-    }
-    if (effective.length || !lock) {
-      const lockUpdates = lock ? effective : updates;
-      const updatedLock = buildUpdatedLock({ root, updates: lockUpdates });
-      writeLock(root, updatedLock);
+    snapshot = snapshotState(root);
+    try {
+      for (const update of effective) {
+        const def = CONVERTER_DEFS[update.name];
+        atomicCopy(update.file, path.join(root, def.sourceFile));
+      }
+      if (effective.length || !lock) {
+        const lockUpdates = lock ? effective : updates;
+        const updatedLock = buildUpdatedLock({ root, updates: lockUpdates });
+        writeLock(root, updatedLock);
+      }
+      wrote = true;
+      if (verify) {
+        if (typeof verifyRunner === "function") {
+          await verifyRunner({ root, python });
+        } else {
+          runVerification({ root, python });
+        }
+      }
+    } catch (error) {
+      if (snapshot) {
+        try {
+          restoreState(snapshot);
+        } catch (restoreError) {
+          const rollbackError = new Error(
+            `Converter update failed and rollback also failed: ${restoreError.message}. `
+              + `Original error: ${error.message}`,
+            { cause: restoreError }
+          );
+          rollbackError.originalError = error;
+          throw rollbackError;
+        }
+      }
+      const phase = wrote ? "verification" : "apply";
+      throw new Error(
+        `Converter update ${phase} failed; previous sources, lock and platform binaries were restored.\n${error.message}`,
+        { cause: error }
+      );
     }
 
     return {
       applied: true,
+      verified: verify,
       changed: effective.map((u) => u.name),
       summary,
       updates,
@@ -287,6 +410,7 @@ export async function applyConverterUpdate({
     };
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
+    if (snapshot) fs.rmSync(snapshot.dir, { recursive: true, force: true });
   }
 }
 
@@ -294,11 +418,13 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(`Usage:
-  npm run converters:update -- --archive <path|url> [--apply]
-  npm run converters:update -- --abc2xml <path|url> --xml2abc <path|url> [--apply]
-  npm run converters:update -- --source-dir <dir> [--apply]
+  npm run converters:update -- --archive <path|url> [--apply] [--verify]
+  npm run converters:update -- --abc2xml <path|url> --xml2abc <path|url> [--apply] [--verify]
+  npm run converters:update -- --source-dir <dir> [--apply] [--verify]
 
 Default is a dry run. --apply writes the sources and sources.lock.json.
+--verify runs build --verify, goldens:check and the converter tests; on failure
+it restores the previous sources, lock and platform binaries.
 --allow-same-version permits a reviewed source change without a VERSION bump.
 Accepted sources: .py files, .zip archives, or directories. URLs must be https://.
 `);
@@ -317,6 +443,8 @@ Accepted sources: .py files, .zip archives, or directories. URLs must be https:/
     },
     apply: Boolean(args.apply),
     allowSameVersion: Boolean(args["allow-same-version"]),
+    verify: Boolean(args.verify),
+    python: typeof args.python === "string" ? args.python : "",
   });
   for (const line of result.summary) console.log(line);
   if (!result.applied) {

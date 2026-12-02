@@ -39,6 +39,10 @@ hashes. Update sources through the gated updater, not by hand:
 
 ```sh
 npm run converters:update -- --archive <path|https-url>   # dry run
+npm run converters:update -- --archive <path|https-url> --apply --verify
+# --verify builds, runs goldens/tests and rolls back on failure
+
+# non-transactional:
 npm run converters:update -- --archive <path|https-url> --apply
 npm run converters:build -- --verify
 npm run converters:goldens:check
