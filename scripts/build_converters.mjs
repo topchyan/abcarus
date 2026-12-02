@@ -75,9 +75,7 @@ async function main() {
   const platform = typeof args.platform === "string" ? args.platform : detectPlatform();
   const python = resolvePython(typeof args.python === "string" ? args.python : undefined);
   const outDir = path.resolve(
-    typeof args.out === "string"
-      ? args.out
-      : path.join(repoRoot, "third_party", "converters", platform)
+    typeof args.out === "string" ? args.out : path.join(repoRoot, "third_party", "converters", platform),
   );
   const workRoot = path.join(repoRoot, "kitchen", "tools", "converters-build", platform);
 
@@ -91,13 +89,12 @@ async function main() {
   try {
     environment = pythonJson(
       python,
-      "import json, platform, PyInstaller; print(json.dumps({'pyinstaller': PyInstaller.__version__, 'python': platform.python_version()}))"
+      "import json, platform, PyInstaller; print(json.dumps({'pyinstaller': PyInstaller.__version__, 'python': platform.python_version()}))",
     );
   } catch (error) {
-    throw new Error(
-      `${installHint(python)}\n\n${error && error.message ? error.message : String(error)}`,
-      { cause: error }
-    );
+    throw new Error(`${installHint(python)}\n\n${error && error.message ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
 
   if (environment.pyinstaller !== pinnedPyInstaller) {
@@ -105,7 +102,7 @@ async function main() {
       [
         `PyInstaller ${environment.pyinstaller} is installed, but ABCarus pins ${pinnedPyInstaller}.`,
         installHint(python),
-      ].join("\n")
+      ].join("\n"),
     );
   }
 
@@ -119,10 +116,7 @@ async function main() {
     pyinstaller: environment.pyinstaller,
     converters: {},
     sources: Object.fromEntries(
-      Object.entries(entries).map(([name, entry]) => [
-        name,
-        { version: entry.version, sha256: entry.sha256 },
-      ])
+      Object.entries(entries).map(([name, entry]) => [name, { version: entry.version, sha256: entry.sha256 }]),
     ),
   };
 
@@ -131,6 +125,16 @@ async function main() {
     const specDir = path.join(workRoot, "spec");
     fs.rmSync(workDir, { recursive: true, force: true });
     fs.mkdirSync(specDir, { recursive: true });
+    const utf8Hook = path.join(specDir, "utf8_stdio.py");
+    fs.writeFileSync(
+      utf8Hook,
+      "import sys\n" +
+        "for stream in (sys.stdout, sys.stderr):\n" +
+        "    try:\n" +
+        "        stream.reconfigure(encoding='utf-8', errors='replace')\n" +
+        "    except Exception:\n" +
+        "        pass\n",
+    );
 
     console.log(`Building ${tool.name} for ${platform}...`);
     const result = spawnSync(
@@ -151,9 +155,11 @@ async function main() {
         workDir,
         "--specpath",
         specDir,
+        "--runtime-hook",
+        utf8Hook,
         tool.script,
       ],
-      { cwd: repoRoot, stdio: "inherit" }
+      { cwd: repoRoot, stdio: "inherit" },
     );
     if (result.status !== 0) {
       throw new Error(`PyInstaller failed for ${tool.name} (exit ${result.status}).`);

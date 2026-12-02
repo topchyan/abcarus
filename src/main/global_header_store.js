@@ -28,8 +28,13 @@ function temporaryFilePath(path, filePath) {
 async function syncFile(fs, filePath) {
   let handle = null;
   try {
-    handle = await fs.promises.open(filePath, "r");
-    await handle.sync();
+    handle = await fs.promises.open(filePath, "r+");
+    try {
+      await handle.sync();
+    } catch (error) {
+      // Windows can reject fsync with EPERM/EINVAL even for a writable handle.
+      if (!error || !["EPERM", "EINVAL"].includes(String(error.code))) throw error;
+    }
   } finally {
     if (handle) await handle.close();
   }
@@ -44,18 +49,14 @@ async function writeNewFileAtomically({ fs, path, filePath, text }) {
     await syncFile(fs, tempPath);
     await fs.promises.rename(tempPath, filePath);
   } catch (error) {
-    try { await fs.promises.unlink(tempPath); } catch {}
+    try {
+      await fs.promises.unlink(tempPath);
+    } catch {}
     throw error;
   }
 }
 
-async function migrateLegacyGlobalHeader({
-  fs,
-  path,
-  headerPath,
-  legacyText,
-  migrationVersion = 0,
-}) {
+async function migrateLegacyGlobalHeader({ fs, path, headerPath, legacyText, migrationVersion = 0 }) {
   if (!fs || !fs.promises) throw new TypeError("fs is required");
   if (!path || typeof path.dirname !== "function") throw new TypeError("path is required");
   const resolvedHeaderPath = String(headerPath || "").trim();
