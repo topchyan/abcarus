@@ -55,14 +55,27 @@ release-blocking defects while an upstream correction is pending.
    builds).
 4. Remove patches already present upstream. Rebase any remaining recipes on
    the new exact input hashes (`abc2svg:tip-pin --write` does this too).
-5. Apply the candidate:
+5. Apply the candidate. Use `--verify` for a transactional apply:
 
    ```sh
-   npm run abc2svg:runtime:apply -- --archive /path/to/abc2svg.zip
+   npm run abc2svg:runtime:apply -- --archive /path/to/abc2svg.zip --verify
    ```
 
-6. Run `npm run abc2svg:runtime:verify`, the abc2svg harnesses, and the release
-   preflight.
+   `--verify` snapshots `third_party/abc2svg`, `config/abc2svg-runtime.json` and
+   `patches/abc2svg`, applies the runtime, then runs the runtime, upgrade,
+   playback, diagnostics and measures harnesses. If any step fails, the previous
+   runtime, config and patches are restored automatically. It does not run the
+   UI smoke or manual playback checks, and it does not sync `abcarus-mobile`.
+
+   Without `--verify`, apply still validates hashes and runs `verifyRuntime()`
+   after writing, but a later test failure must be rolled back with
+   `git restore` and the previous qualified archive.
+
+6. Run `npm run abc2svg:runtime:verify`, the abc2svg harnesses
+   (`test:abc2svg-runtime-update`, `test:abc2svg-upgrade`, playback, diagnostics,
+   measures), and the release preflight. The runtime-update harness exercises
+   the transactional rollback path when the qualified archive is available
+   locally.
 7. In `abcarus-mobile`, run `tool/sync_abc2svg.sh` and its Flutter tests. The
    mobile script rejects runtime files whose hashes differ from the desktop
    manifest.

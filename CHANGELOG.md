@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An ESLint baseline that fails on real defects (undefined names, duplicate declarations, unsafe `finally`, lost `catch` causes) while reporting unused bindings as warnings, and a Prettier configuration for new test code.
 - MusicXML import/export now uses frozen, self-contained `abc2xml`/`xml2abc` executables built from the upstream sources with PyInstaller. Each platform builds its own executables in CI, and a byte-for-byte equivalence check against the Python sources must pass before packaging.
 - Converter updates go through a tracked source lock, a version/license gate and a golden old-vs-new regression: `npm run converters:update` refuses GPL-family sources and version rollbacks, while `npm run converters:goldens:check` shows behavioral changes from a new upstream release. `--apply --verify` runs the build, golden and converter tests and restores the previous sources, lock and binaries if any of them fail.
+- abc2svg runtime upgrades support a transactional `--verify`: the previous runtime, `config/abc2svg-runtime.json` and `patches/abc2svg` are restored if runtime, upgrade, playback, diagnostics or measures harnesses fail.
 
 ### Security
 - Scanning a library no longer widens file access on its own: `library:scan` and `library:scan-discover` validate the folder instead of adding any renderer-supplied root to the allowlist (one `scanLibrary("/")` call used to unlock the whole filesystem), and `mobile-library:share` validates its root the same way.

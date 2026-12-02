@@ -10,6 +10,7 @@ Principles:
 
 > **Current procedure:** the vendored runtime is pinned by
 > `config/abc2svg-runtime.json` and applied with `npm run abc2svg:runtime:apply`.
+> Add `--verify` for a transactional apply that rolls back on harness failure.
 > Use [abc2svg-runtime-maintenance.md](abc2svg-runtime-maintenance.md) as the
 > authoritative checklist. The `abc2svg:upgrade` source-zip path below is a
 > legacy/experimental helper (it copies built files without updating the pin),

@@ -66,6 +66,7 @@
     "test:abc2svg-diag": "node devtools/abc2svg_diag_harness/run_tests.js",
     "test:abc2svg-upgrade": "node devtools/abc2svg_upgrade_harness/run_tests.js",
     "test:abc2svg-runtime": "node scripts/abc2svg_runtime.mjs verify",
+    "test:abc2svg-runtime-update": "node devtools/abc2svg_runtime_update_harness/run_tests.mjs",
     "test:drum-payload": "node devtools/drum_payload_harness/run_tests.mjs",
     "test:charset": "node devtools/charset_harness/run_tests.js",
     "test:focus-playback": "node devtools/focus_playback_harness/run_tests.js",

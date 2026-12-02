@@ -18,6 +18,7 @@ Details:
 - `verify_converters.mjs` compares frozen output with the Python sources byte-for-byte.
 - `converter_goldens.mjs` checks old-vs-new converter behavior against committed goldens (`--update` accepts changes).
 - `check_converters.mjs` verifies the source lock, converter hashes and version probes before packaging.
+- `abc2svg_runtime.mjs apply --archive <zip> --verify` applies a pinned abc2svg runtime transactionally and restores the previous runtime/config/patches if any harness fails.
 - `install_icons.sh` installs desktop icons for local dev.
 - `context-pack.mjs` generates a single Markdown file ([kitchen/context.md](../kitchen/context.md) by default) with repo state + recent `kitchen/chat-exports/` and `kitchen/debug_dumps/` artifacts for sharing.
 - Local runner scripts live under `scripts/local/` (gitignored).
