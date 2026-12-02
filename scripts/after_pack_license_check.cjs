@@ -42,7 +42,10 @@ async function afterPack(context) {
   const licenseDir = path.join(__dirname, "..", "LICENSES");
   const required = [
     ...REQUIRED_TOP_LEVEL,
-    ...fs.readdirSync(licenseDir).filter((name) => name.endsWith(".txt")).map((name) => `LICENSES/${name}`),
+    ...fs
+      .readdirSync(licenseDir)
+      .filter((name) => name.endsWith(".txt"))
+      .map((name) => `LICENSES/${name}`),
   ];
   for (const relative of required) {
     if (!entries.includes(relative)) {
@@ -50,12 +53,21 @@ async function afterPack(context) {
     }
   }
 
-  const chromiumNotice = findFile(appOutDir, "LICENSES.chromium.html");
+  let chromiumNotice = findFile(appOutDir, "LICENSES.chromium.html");
   if (!chromiumNotice) {
-    throw new Error(`afterPack: LICENSES.chromium.html is missing under ${appOutDir}`);
+    // Electron ships the Chromium notice bundle in its dist directory, but
+    // electron-builder does not copy it to every macOS bundle layout.
+    const electronDist = path.join(__dirname, "..", "node_modules", "electron", "dist");
+    const bundledNotice = findFile(electronDist, "LICENSES.chromium.html");
+    if (!bundledNotice) {
+      throw new Error(`afterPack: LICENSES.chromium.html is missing under ${appOutDir} and ${electronDist}`);
+    }
+    const target = path.join(path.dirname(asarPath), "LICENSES.chromium.html");
+    fs.copyFileSync(bundledNotice, target);
+    chromiumNotice = target;
   }
   console.log(`License payload OK (${required.length} files in app.asar + Chromium notices)`);
-};
+}
 
 module.exports = afterPack;
 module.exports.default = afterPack;
