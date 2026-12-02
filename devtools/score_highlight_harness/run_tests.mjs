@@ -28,7 +28,9 @@ function createClassList(initial) {
   };
 }
 
-function createRectEl({ x, y, width, height, start, end, cls }) {
+const DEFAULT_SVG = {};
+
+function createRectEl({ x, y, width, height, start, end, cls, svg = DEFAULT_SVG }) {
   const attributes = {
     x: String(x),
     y: String(y),
@@ -47,7 +49,7 @@ function createRectEl({ x, y, width, height, start, end, cls }) {
     getAttribute(name) {
       return Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null;
     },
-    ownerSVGElement: {},
+    ownerSVGElement: svg,
   };
 }
 
@@ -124,6 +126,19 @@ function notesRow({ count, y, height, startIdx = 0 }) {
   const nearest = controller.findNearestBarElForNote(bottom[0]);
   assert.ok(nearest, "nearest bar must be found for the lower line");
   assert.equal(nearest.dataset.start, "100", "a note on the lower line must not pick a bar from the upper line");
+}
+
+// --- geometry lookups stay inside the note's own SVG -----------------------
+{
+  const svgA = {};
+  const svgB = {};
+  const noteA = createRectEl({ x: 10, y: 100, width: 10, height: 10, start: 0, end: 10, cls: "note-hl _0_", svg: svgA });
+  const noteB = createRectEl({ x: 10, y: 100, width: 10, height: 10, start: 20, end: 30, cls: "note-hl _20_", svg: svgB });
+  const barA = createRectEl({ x: 5, y: 100, width: 4, height: 40, start: 0, end: 10, cls: "bar-hl", svg: svgA });
+  const barB = createRectEl({ x: 5, y: 100, width: 4, height: 40, start: 20, end: 30, cls: "bar-hl", svg: svgB });
+  const { controller } = makeControllerFor({ notes: [noteA, noteB], bars: [barA, barB] });
+  assert.equal(controller.findNearestBarElForNote(noteA).dataset.start, "0", "must stay in SVG A");
+  assert.equal(controller.findNearestBarElForNote(noteB).dataset.start, "20", "must stay in SVG B");
 }
 
 // --- follow bar by editor offset uses the monotonic range slice ------------

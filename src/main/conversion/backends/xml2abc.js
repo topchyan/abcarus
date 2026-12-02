@@ -15,9 +15,9 @@ async function extractMxlToXml({ inputPath, workDir }) {
       "MXL_EXTRACT_FAILED"
     );
   }
-  const { xmlText } = extractMxlXmlText(buffer);
+  const { xmlBuffer } = extractMxlXmlText(buffer);
   const xmlPath = path.join(workDir, "input.musicxml");
-  await fs.promises.writeFile(xmlPath, xmlText, "utf8");
+  await fs.promises.writeFile(xmlPath, xmlBuffer);
   return xmlPath;
 }
 

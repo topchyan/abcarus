@@ -177,7 +177,7 @@ function extractMxlXmlText(buffer) {
   }
 
   const xmlBuffer = readZipEntry(buffer, target);
-  return { xmlText: xmlBuffer.toString("utf8"), entryName: target.name };
+  return { xmlBuffer, entryName: target.name };
 }
 
 module.exports = {

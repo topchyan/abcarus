@@ -60,6 +60,27 @@ try {
     assert.equal((await guard.check(linkPath)).ok, false, "symlink escaping a root is denied");
   }
 
+  // File grants intentionally allow the parent directory for save-as. A
+  // directory grant must not widen to the parent (recent:folder regression).
+  {
+    const fileGrantGuard = createPathGuard({ fs, path });
+    await fileGrantGuard.addRoot(allowed);
+    fileGrantGuard.grantSync(allowed);
+    assert.equal(
+      (await fileGrantGuard.check(path.join(otherRoot, "secret.txt"))).ok,
+      true,
+      "file semantics should grant the parent for save-as",
+    );
+    const folderGrantGuard = createPathGuard({ fs, path });
+    await folderGrantGuard.addRoot(allowed);
+    folderGrantGuard.grantSync(allowed, { directory: true });
+    assert.equal(
+      (await folderGrantGuard.check(path.join(otherRoot, "secret.txt"))).ok,
+      false,
+      "directory semantics must not grant the parent directory",
+    );
+  }
+
   // Dialog grant: exact file and its directory become usable.
   await guard.grant(path.join(otherRoot, "secret.txt"));
   assert.equal((await guard.check(path.join(otherRoot, "secret.txt"))).ok, true,

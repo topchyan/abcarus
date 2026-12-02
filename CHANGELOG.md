@@ -5,8 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Security
+- Recording a recent folder no longer grants its parent directory in the file allowlist; `recent:folder` now uses directory semantics, so a recorded `/tmp` cannot expose `/`.
 
-
+### Fixed
+- Score follow-highlight geometry lookups stay inside the note's own SVG, so multi-system scores no longer pick a bar from another system.
+- `.mxl` extraction preserves the original MusicXML bytes (including UTF-16 BOMs and declared encodings) instead of forcing UTF-8, so UTF-16 `.mxl` files import correctly.
 
 ## [1.15.0] - 2026-12-02
 ### Added

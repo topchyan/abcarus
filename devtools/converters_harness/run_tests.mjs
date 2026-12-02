@@ -74,7 +74,7 @@ const containerXml = [
   ]);
   const result = extractMxlXmlText(zip);
   assert.equal(result.entryName, "musicxml/score.xml");
-  assert.match(result.xmlText, /<score-partwise>/);
+  assert.match(result.xmlBuffer.toString("utf8"), /<score-partwise>/);
 }
 
 {
@@ -83,7 +83,20 @@ const containerXml = [
   ]);
   const result = extractMxlXmlText(zip);
   assert.equal(result.entryName, "score.xml");
-  assert.match(result.xmlText, /fallback/);
+  assert.match(result.xmlBuffer.toString("utf8"), /fallback/);
+}
+
+{
+  const utf16Xml = Buffer.concat([
+    Buffer.from([0xff, 0xfe]),
+    Buffer.from('<?xml version="1.0" encoding="UTF-16"?><score-partwise><work><work-title>Արամ</work-title></work></score-partwise>', "utf16le"),
+  ]);
+  const zip = buildZip([
+    { name: "META-INF/container.xml", data: containerXml },
+    { name: "musicxml/score.xml", data: utf16Xml },
+  ]);
+  const result = extractMxlXmlText(zip);
+  assert.ok(result.xmlBuffer.equals(utf16Xml), "UTF-16 MusicXML bytes and BOM must be preserved");
 }
 
 {
