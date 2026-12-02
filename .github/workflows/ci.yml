@@ -24,14 +24,8 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python: python3
           - os: windows-latest
-            python: python
           - os: macos-latest
-            python: python3
-    env:
-      # devtools/musicxml_batch_harness/run_tests.cjs shells out to the Python runtime.
-      PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +40,32 @@ jobs:
         run: npm run -s format:check
       - name: Code tests
         run: npm run -s test:quick
+
+  converters:
+    name: Frozen converters (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ABCARUS_REQUIRE_CONVERTERS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: npm ci
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
+      - name: Converter harnesses
+        run: |
+          npm run -s test:converters
+          npm run -s test:musicxml-batch
 
   ui:
     name: UI smoke (Linux)

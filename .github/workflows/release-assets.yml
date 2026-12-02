@@ -80,7 +80,6 @@ jobs:
           npm run -s test:quick
           npm audit --omit=dev --audit-level=high
           npm run -s thirdparty:review
-          npm run -s pbs:check
 
   linux-appimage:
     name: Linux AppImage (x86_64)
@@ -113,8 +112,15 @@ jobs:
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x ../appimagetool/appimagetool-x86_64.AppImage
 
-      - name: Verify PBS locks
-        run: npm run -s pbs:check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
 
       - name: Build AppImage
         run: bash scripts/build_appimage_release.sh
@@ -188,14 +194,15 @@ jobs:
       - name: Download Electron binary
         run: node node_modules/electron/install.js
 
-      - name: Verify PBS locks
-        run: npm run -s pbs:check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Install bundled Python (PBS)
-        run: bash devtools/pbs/pbs-install-unix.sh darwin-arm64
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
 
-      - name: Verify bundled Python runtime
-        run: node scripts/check_pbs_runtime.mjs --platform=darwin-arm64
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
 
       - name: Build macOS artifact
         run: npx electron-builder --mac --arm64 --publish never
@@ -246,14 +253,15 @@ jobs:
       - name: Download Electron binary
         run: node node_modules/electron/install.js
 
-      - name: Verify PBS locks
-        run: npm run -s pbs:check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Install bundled Python (PBS)
-        run: bash devtools/pbs/pbs-install-unix.sh darwin-x64
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
 
-      - name: Verify bundled Python runtime
-        run: node scripts/check_pbs_runtime.mjs --platform=darwin-x64
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
 
       - name: Build macOS artifact
         run: npx electron-builder --mac --x64 --publish never
@@ -307,14 +315,15 @@ jobs:
       - name: Download Electron binary
         run: node node_modules/electron/install.js
 
-      - name: Verify PBS locks
-        run: npm run -s pbs:check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
-      - name: Install bundled Python (PBS)
-        run: pwsh -ExecutionPolicy Bypass -File devtools/pbs/pbs-install-windows.ps1 -Platform win-x64
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
 
-      - name: Verify bundled Python runtime
-        run: node scripts/check_pbs_runtime.mjs --platform=win-x64
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
 
       - name: Verify Windows settings persistence
         run: |
