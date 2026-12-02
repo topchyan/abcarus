@@ -42,9 +42,11 @@ function resolvePython(explicit) {
     : candidate;
 }
 
+const PYTHON_UTF8_ENV = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+
 function run(command, args, { cwd, timeoutMs = 120000 } = {}) {
   return new Promise((resolve) => {
-    execFile(command, args, { cwd, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(command, args, { cwd, env: PYTHON_UTF8_ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({
         code: error ? Number(error.code) || 1 : 0,
         stdout: Buffer.from(stdout || ""),
@@ -92,12 +94,14 @@ function generate({ python }) {
       const inputPath = path.join(fixturesDir, fixture.name);
       const xmlResult = execFileSync(python, [abc2xmlScript, ...(fixture.abc2xmlArgs || []), inputPath], {
         cwd: fixturesDir,
+        env: PYTHON_UTF8_ENV,
         maxBuffer: 64 * 1024 * 1024,
       });
       const xmlPath = goldenPath("abc2xml", fixture.name, ".xml");
       fs.writeFileSync(xmlPath, xmlResult);
       const abcResult = execFileSync(python, [xml2abcScript, xmlPath], {
         cwd: path.dirname(xmlPath),
+        env: PYTHON_UTF8_ENV,
         maxBuffer: 64 * 1024 * 1024,
       });
       fs.writeFileSync(goldenPath("xml2abc", fixture.name, ".abc"), abcResult);

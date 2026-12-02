@@ -36,12 +36,14 @@ function executableName(name) {
   return process.platform === "win32" ? `${name}.exe` : name;
 }
 
+const PYTHON_UTF8_ENV = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+
 function run(command, args, { cwd, timeoutMs = 120000 } = {}) {
   return new Promise((resolve) => {
     execFile(
       command,
       args,
-      { cwd, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
+      { cwd, env: PYTHON_UTF8_ENV, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
       (error, stdout, stderr) => {
         resolve({
           code: error ? Number(error.code) || 1 : 0,
