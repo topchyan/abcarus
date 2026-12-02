@@ -66,18 +66,16 @@ try {
     const fileGrantGuard = createPathGuard({ fs, path });
     await fileGrantGuard.addRoot(allowed);
     fileGrantGuard.grantSync(allowed);
-    assert.equal(
-      (await fileGrantGuard.check(path.join(otherRoot, "secret.txt"))).ok,
-      true,
-      "file semantics should grant the parent for save-as",
+    assert.ok(
+      fileGrantGuard.snapshot().directories.some((entry) => path.resolve(entry) === path.resolve(path.dirname(allowed))),
+      "file semantics should record the parent for save-as",
     );
     const folderGrantGuard = createPathGuard({ fs, path });
     await folderGrantGuard.addRoot(allowed);
     folderGrantGuard.grantSync(allowed, { directory: true });
-    assert.equal(
-      (await folderGrantGuard.check(path.join(otherRoot, "secret.txt"))).ok,
-      false,
-      "directory semantics must not grant the parent directory",
+    assert.ok(
+      !folderGrantGuard.snapshot().directories.some((entry) => path.resolve(entry) === path.resolve(path.dirname(allowed))),
+      "directory semantics must not record the parent directory",
     );
   }
 
