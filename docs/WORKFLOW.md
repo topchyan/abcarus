@@ -44,8 +44,8 @@ npm run format:check # Prettier check for tests/ (the enforced scope grows over 
 - `node tests/run-all.mjs --list` shows what would run; `--filter <text>`, `--bail`, `--verbose` and
   `--timeout <ms>` narrow or instrument a run.
 - `.github/workflows/ci.yml` runs the code tests on Linux, Windows and macOS for every pull request
-  and every push to `master`, plus the UI smokes on Linux under `xvfb`. Set `PYTHON` when the Python
-  binary is not `python3` (the Windows job uses `python`).
+  and every push to `master`, plus the UI smokes on Linux under `xvfb`. A separate Linux job builds the
+  frozen import/export converters with PyInstaller and runs the converter harnesses.
 - The remaining ESLint `no-unused-vars` warnings are a tracked cleanup backlog, not a gate.
 - UI smokes never appear on your desktop: on Linux they start a virtual display (`xvfb-run`) with a
   window manager (`openbox`) and let the app show a normal maximized window there — the layout checks
@@ -78,7 +78,7 @@ git push origin vX.Y.Z
 
 4) Verify the tag-triggered GitHub Actions run and the GitHub Release assets. The workflow creates or updates the release notes from the matching `CHANGELOG.md` section.
 
-5) Sanity check the published build (start, open file, render, play; and import/export if Python is bundled).
+5) Sanity check the published build (start, open file, render, play, and import/export through the frozen converters).
 
 ### One-command publish (guarded)
 
@@ -203,16 +203,14 @@ git push origin vX.Y.Z
 **Committed (expected in git):**
 - Source code (`src/`), build scripts (`scripts/`, `devtools/`), and project docs (`docs/`).
 - `package.json` and `package-lock.json`.
-- Deterministic locks (e.g. PBS lock files): `third_party/python-embed/*/python-build-standalone.lock.json`.
+- Frozen converter sources and licensing notes under `third_party/converters/` (binaries remain untracked).
 
 **Not committed (kept local by policy):**
 - Local-only helpers and dumps: `scripts/local/**`, `debug_dumps/**`.
 - Raw chat exports and private QA notes: `docs/qa/**`.
 - Brand “kitchen”/drafts: `assets/brand/**`.
 - Download/update staging: `third_party/_upd/**`.
-- Installed PBS runtimes and caches:
-  - `third_party/python-embed/.cache/**`
-  - `third_party/python-embed/*/(bin|lib|include|share)/**`
+- Frozen converter build output: `third_party/converters/<platform>/` (generated per OS).
 - Third-party build state and temporary upgrade artifacts:
   - `third_party/abc2svg/.ninja_*`
   - `third_party/_upd/**`
@@ -259,9 +257,8 @@ npm run test:quick
 **Library / indexing**
 - `ABCARUS_DISABLE_LIBRARY_INDEX=1` — disable the persisted library index (kill-switch).
 
-**Python (MusicXML import/export)**
-- `ABCARUS_ALLOW_SYSTEM_PYTHON=1` — allow falling back to system Python when no bundled runtime is present.
-- `ABCARUS_ALLOW_OTHER_PYTHON=1` — allow non-3.11 Python (normally rejected).
+**Converters (MusicXML import/export)**
+- `ABCARUS_CONVERTERS_DIR` — override the directory that contains the frozen converter executables (tests/CI).
 
 **Build metadata (About dialog)**
 - `ABCARUS_BUILD_NUMBER=...` — build number (CI typically uses `GITHUB_RUN_NUMBER`).

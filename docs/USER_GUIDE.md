@@ -228,7 +228,7 @@ MusicXML:
 MIDI:
 - Import: `File → Import → MIDI…` (experimental, converts `.mid/.midi` to ABC)
 
-MusicXML import/export requires Python (bundled in release builds; configurable in development). If Python is unavailable, ABCarus refuses the operation with an error rather than producing partial output.
+MusicXML import/export uses frozen converter executables bundled with ABCarus; Python is not required. If a converter is missing, ABCarus refuses the operation with an error rather than producing partial output.
 
 ### Import into the current file (recommended workflow)
 If you are working inside a multi-tune `.abc` file and import MusicXML:
@@ -320,8 +320,8 @@ Reference for advanced directives:
 - Some external SF2 files can fail only on particular instruments or notes because of a known limitation in the current abc2svg SF2 runtime. Use the bundled `TimGM6mb.sf2` as the fallback.
 
 ### “Import/Export MusicXML fails”
-- Release builds include a bundled Python runtime; in development you may need to install it.
-- If system Python fallback is required, it is opt-in via `ABCARUS_ALLOW_SYSTEM_PYTHON=1`.
+- Release builds include frozen `abc2xml`/`xml2abc` executables.
+- In development, build them once with `npm run converters:build -- --verify`.
 
 ## 15) Quick shortcuts (common)
 

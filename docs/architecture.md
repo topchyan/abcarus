@@ -100,18 +100,16 @@ The renderer does not access Node APIs directly; it uses these IPC methods.
 - We expect upcoming abc2svg improvements (Jef Moine) to change/expand drum handling; revisit `Drum velocity` settings only after that lands, to avoid locking into a UI model that may diverge.
 
 ### Import/export pipeline
-- Import MusicXML/MXL: main process runs `xml2abc.py`, returns ABC to the renderer.
-- Import MIDI (experimental): main process supports two backends:
-  - bundled `third_party/midi2abc/midi2abc.mjs` (default),
-  - optional `third_party/midi2xml/midi2xml.py (music21) -> MusicXML -> xml2abc` pipeline (configured in Settings, with fallback to bundled backend if dependencies are unavailable).
-- Export MusicXML: main process runs `abc2xml.py` on the current editor buffer.
+- Import MusicXML/MXL: main process runs the frozen `xml2abc` executable and returns ABC to the renderer. `.mxl` archives are unpacked in JavaScript.
+- Import MIDI (experimental): main process runs the bundled JavaScript `third_party/midi2abc/midi2abc.mjs`.
+- Export MusicXML: main process runs the frozen `abc2xml` executable on the current editor buffer.
 - Native transforms (renderer) perform in-place ABC rewriting.
 
 ## External dependencies and upgrade points
 Bundled tools are in `third_party/`:
 - `abc2svg` for rendering and playback.
 - `abc2xml` and `xml2abc` for conversion.
-- MusicXML conversion tools (abc2xml/xml2abc) executed via a bundled Python runtime.
+- Frozen `abc2xml`/`xml2abc` executables for MusicXML conversion (sources remain in `third_party/`).
 - Soundfonts (`third_party/sf2/`).
 
 Upgrading these components may require updates to:

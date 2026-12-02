@@ -1,0 +1,88 @@
+# Frozen import/export converters
+
+ABCarus converts MusicXML/MXL with `abc2xml` and `xml2abc`. The upstream Python
+sources live in `third_party/abc2xml/` and `third_party/xml2abc/`, but the app
+executes **frozen single-file executables** built from them. End users do not
+need Python installed.
+
+## Why frozen executables
+
+- No system-Python dependency and no 400+ MB bundled Python distribution.
+- Upstream converter sources stay untouched; only the packaging changes.
+- Each platform builds its own executable on its own CI runner.
+- Output is checked byte-for-byte against the Python source before packaging.
+
+## Platform matrix
+
+| Platform | Directory | Executables |
+|---|---|---|
+| Linux x64 | `third_party/converters/linux-x64/` | `abc2xml`, `xml2abc` |
+| macOS Intel | `third_party/converters/darwin-x64/` | `abc2xml`, `xml2abc` |
+| macOS Apple Silicon | `third_party/converters/darwin-arm64/` | `abc2xml`, `xml2abc` |
+| Windows x64 | `third_party/converters/win-x64/` | `abc2xml.exe`, `xml2abc.exe` |
+
+Build output is gitignored. A `manifest.json` records the platform, Python and
+PyInstaller versions, converter versions, and SHA-256 hashes.
+
+## Building locally
+
+Requirements: Python 3.11+, PyInstaller 6.22.3, and a C toolchain for the
+PyInstaller bootloader.
+
+```sh
+python3 -m venv .venv-converters
+. .venv-converters/bin/activate
+python -m pip install pyinstaller==6.22.3
+npm run converters:build -- --verify
+```
+
+`--verify` runs the Python source and the frozen executable on the same fixtures
+(Unicode, microtones, CRLF, multi-tune, batch export) and fails on any byte
+difference in stdout, exit code, or generated files.
+
+Build on the oldest OS the artifact must support: frozen executables inherit the
+build host's C library (Linux) and deployment target (macOS). Release CI builds
+Linux on Ubuntu 22.04 and macOS on the release runners; do not publish a binary
+built on a newer distribution than the supported baseline.
+
+Useful commands:
+
+```sh
+npm run converters:build              # build only
+npm run converters:verify             # compare with Python on fixtures
+npm run converters:check              # verify manifest hashes + --version probes
+```
+
+## Packaging
+
+`electron-builder` unpacks `third_party/converters/**` through `asarUnpack`, and
+the Linux AppImage staging script copies the same directory into the AppDir.
+`predist:*` scripts run `converters:check` first, so a package cannot be built
+with missing or stale converters.
+
+## Runtime resolution
+
+The main process looks for the executable in this order:
+
+1. `ABCARUS_CONVERTERS_DIR` (explicit override; useful for tests).
+2. Packaged app: `<resources>/app.asar.unpacked/third_party/converters/<platform>/`.
+3. Dev tree: `<repo>/third_party/converters/<platform>/`.
+
+If the executable is missing, import/export fails with a clear "Converter not
+found" error instead of silently using a different Python.
+
+## Licensing
+
+- `abc2xml` and `xml2abc`: LGPL-2.1-or-later. Sources and licenses remain in
+  `third_party/abc2xml/` and `third_party/xml2abc/`.
+- PyInstaller bootloader: GPL-2.0 with the upstream exception that permits
+  distributing bundled applications.
+- Embedded Python runtime: Python Software Foundation License, preserved in
+  `third_party/converters/PYTHON-LICENSE.txt`.
+
+## Upgrading a converter
+
+1. Update the upstream script (and its `VERSION`) under `third_party/`.
+2. Rebuild: `npm run converters:build -- --verify`.
+3. Run `npm run test:converters` and `npm run test:musicxml-batch`.
+4. Commit the source change; build artifacts stay untracked.

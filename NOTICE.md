@@ -61,29 +61,20 @@ Upstream attribution notes:
 
 ---
 
-## midi2xml (ABCarus wrapper) / music21
+## PyInstaller / Python runtime (frozen converters)
 
-ABCarus includes a small wrapper for experimental MIDI -> MusicXML import:
-
-- Local wrapper: `third_party/midi2xml/midi2xml.py`
-- Backend library: `music21`
-
-music21:
-- Project: music21
-- Authors: cuthbertLab contributors
-- License: BSD-3-Clause
-- Website: https://github.com/cuthbertLab/music21
-
----
-
-## Python runtime (bundled)
-
-ABCarus bundles a Python runtime for MusicXML import/export tools.
+ABCarus ships `abc2xml` and `xml2abc` as frozen single-file executables built
+with PyInstaller. The Python interpreter is embedded in those executables; it is
+not a separate bundled runtime.
 
 - Project: Python
 - License: Python Software Foundation License (PSF)
-- License file: third_party/python-embed/<platform>/lib/python3.11/LICENSE.txt
+- License file: `third_party/converters/PYTHON-LICENSE.txt`
 - Website: https://www.python.org/
+
+- Project: PyInstaller
+- License: GPL-2.0-or-later with the PyInstaller bootloader exception
+- Website: https://pyinstaller.org/
 
 ---
 

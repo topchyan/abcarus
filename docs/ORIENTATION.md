@@ -9,7 +9,7 @@ ABCarus is a small Electron desktop app for working with ABC notation:
 - Main process: `src/main/` (window, IPC, menu).
 - Preload bridge: `src/preload.js` (renderer ↔ main IPC).
 - Renderer/UI: `src/renderer/` (HTML/CSS/JS).
-- Import/export tooling: `third_party/` (Python scripts, abcMIDI `abc2abc`).
+- Import/export tooling: `third_party/` (frozen `abc2xml`/`xml2abc` executables built from the Python sources, JavaScript `midi2abc`, abcMIDI `abc2abc`).
 
 ## Project invariants (do not break)
 
@@ -140,6 +140,7 @@ By policy (see [WORKFLOW.md](WORKFLOW.md) and `.gitignore`):
   - `npm run test:quick` — all code tests through `tests/run-all.mjs` (~30 s)
   - `npm test` — code tests + UI smokes (needs a display)
   - `npm run lint` — ESLint baseline
+  - `npm run converters:build -- --verify` — build frozen import/export converters (needs Python 3.11+ and PyInstaller 6.22.3)
   - Single harness: `npm run test:settings`, `npm run test:transpose`, …
 
 ## Releases (patch/minor/major)

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Continuous integration for pull requests and every push to `master`: code tests on Linux, Windows and macOS, UI smokes on Linux under `xvfb`, plus ESLint and a formatting check.
 - One test runner (`tests/run-all.mjs`, wired to `npm run test:quick` and `npm test`) discovers every `test:*` script, replacing the hand-maintained chain that left 23 of 86 harnesses out of the default run. `--list`, `--filter`, `--bail`, `--verbose` and `--timeout` are available.
 - An ESLint baseline that fails on real defects (undefined names, duplicate declarations, unsafe `finally`, lost `catch` causes) while reporting unused bindings as warnings, and a Prettier configuration for new test code.
+- MusicXML import/export now uses frozen, self-contained `abc2xml`/`xml2abc` executables built from the upstream sources with PyInstaller. Each platform builds its own executables in CI, and a byte-for-byte equivalence check against the Python sources must pass before packaging.
 
 ### Security
 - Scanning a library no longer widens file access on its own: `library:scan` and `library:scan-discover` validate the folder instead of adding any renderer-supplied root to the allowlist (one `scanLibrary("/")` call used to unlock the whole filesystem), and `mobile-library:share` validates its root the same way.
@@ -19,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Following playback no longer rescans every note and bar of the score on each playhead update: the focus highlight now uses a per-render geometry index (binary searches instead of whole-SVG queries), and the follow bar lookup no longer walks the full bar list on every cursor move.
 - Settings are defined once, in `src/shared/settings/schema.mjs`. Each Settings tab is now described by the schema itself (`panel`, `order`, and `hidden` fields), the renderer no longer carries a second, drifting copy of the schema, and the per-key panel allowlist is gone. Behaviour is unchanged, except that Linux-only defaults such as portal file dialogs are resolved in one place instead of being hard-coded as "on" in the renderer.
 - Toast messages now carry a level (`info`, `warn`, `error`, `debug`) and are visible by default; only explicit `debug` toasts stay behind "Show debug messages", and `warn`/`error` toasts get a colour accent.
+- MusicXML import/export no longer needs a bundled Python runtime or system Python; the frozen converters embed the interpreter and shrink the release payload by roughly 400 MB. MIDI import always uses the pure-JavaScript `midi2abc` backend.
+
+### Removed
+- The built-in music21 ABC collection import (`Library -> Import Built-in ABC Collection…`), its IPC channel, and its test harness. The collection was a byproduct of the removed music21 dependency.
+- The experimental `midi2xml`/music21 MIDI backend and the `midiImportBackend` setting; MIDI import now has a single supported backend.
+- The python-build-standalone (PBS) runtime, its lock/install scripts, runtime pruning tooling, and the related packaging checks.
 
 ### Fixed
 - Messages that did not start with one of 26 hard-coded English prefixes were silently dropped (about 107 of 140 literal messages), so many errors and warnings never reached the user.
