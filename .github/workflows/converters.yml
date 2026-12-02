@@ -1,0 +1,85 @@
+name: Converters
+
+on:
+  pull_request:
+    paths:
+      - ".gitattributes"
+      - ".github/workflows/converters.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "third_party/abc2xml/**"
+      - "third_party/xml2abc/**"
+      - "third_party/converters/**"
+      - "src/main/conversion/**"
+      - "scripts/apply_converter_update.mjs"
+      - "scripts/build_converters.mjs"
+      - "scripts/check_converters.mjs"
+      - "scripts/converter_goldens.mjs"
+      - "scripts/verify_converters.mjs"
+      - "scripts/lib/**"
+      - "devtools/converters_harness/**"
+      - "devtools/musicxml_batch_harness/**"
+  push:
+    branches:
+      - master
+    paths:
+      - ".gitattributes"
+      - ".github/workflows/converters.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "third_party/abc2xml/**"
+      - "third_party/xml2abc/**"
+      - "third_party/converters/**"
+      - "src/main/conversion/**"
+      - "scripts/apply_converter_update.mjs"
+      - "scripts/build_converters.mjs"
+      - "scripts/check_converters.mjs"
+      - "scripts/converter_goldens.mjs"
+      - "scripts/verify_converters.mjs"
+      - "scripts/lib/**"
+      - "devtools/converters_harness/**"
+      - "devtools/musicxml_batch_harness/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: converters-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frozen-converters:
+    name: Frozen converters (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+    env:
+      ABCARUS_REQUIRE_CONVERTERS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: npm ci
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.22.3
+      - name: Build and verify frozen converters
+        run: npm run converters:build -- --python python --verify
+      - name: Golden regression
+        run: npm run converters:goldens:check -- --python python
+      - name: Converter harnesses
+        run: |
+          npm run -s test:converters
+          npm run -s test:musicxml-batch

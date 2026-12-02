@@ -56,6 +56,14 @@ npm run converters:goldens:update     # accept intentional output changes
 npm run converters:update -- --help   # update sources through the license/version gate
 ```
 
+## CI
+
+`.github/workflows/converters.yml` runs only when converter-related paths change
+(converter sources, runtime, build/update scripts, harnesses, package metadata).
+The matrix covers Linux, macOS and Windows: it installs PyInstaller 6.22.3,
+builds with `--verify`, checks goldens and runs the converter harnesses. The
+regular code-test matrix skips converter round-trips when no binaries are built.
+
 ## Packaging
 
 `electron-builder` unpacks `third_party/converters/**` through `asarUnpack`, and

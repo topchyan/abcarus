@@ -44,8 +44,9 @@ npm run format:check # Prettier check for tests/ (the enforced scope grows over 
 - `node tests/run-all.mjs --list` shows what would run; `--filter <text>`, `--bail`, `--verbose` and
   `--timeout <ms>` narrow or instrument a run.
 - `.github/workflows/ci.yml` runs the code tests on Linux, Windows and macOS for every pull request
-  and every push to `master`, plus the UI smokes on Linux under `xvfb`. A separate Linux job builds the
-  frozen import/export converters with PyInstaller and runs the converter harnesses.
+  and every push to `master`, plus the UI smokes on Linux under `xvfb`.
+- `.github/workflows/converters.yml` is path-filtered to converter-related changes and builds/tests the
+  frozen import/export converters with PyInstaller on Linux, macOS and Windows.
 - The remaining ESLint `no-unused-vars` warnings are a tracked cleanup backlog, not a gate.
 - UI smokes never appear on your desktop: on Linux they start a virtual display (`xvfb-run`) with a
   window manager (`openbox`) and let the app show a normal maximized window there — the layout checks
