@@ -99,7 +99,7 @@ function createScoreHighlightController({
 
     let best = null;
     let bestScore = Number.POSITIVE_INFINITY;
-    for (const rect of getBarRectsInBand(noteTop, noteBottom)) {
+    for (const rect of getBarRectsInBand(noteTop, noteBottom, noteEl.ownerSVGElement)) {
       const barX = rect.w > 0 ? (rect.x + rect.w / 2) : rect.x;
       const dx = Math.abs(barX - noteX);
       const dy = Math.abs(rect.y - noteTop);
@@ -131,7 +131,7 @@ function createScoreHighlightController({
     if (noteX == null) return false;
     const noteCenterX = noteX + noteW * 0.5;
 
-    const barsOnLine = getBarRectsInBand(bandTop, bandBottom).map((rect) => ({
+    const barsOnLine = getBarRectsInBand(bandTop, bandBottom, svg).map((rect) => ({
       el: rect.el,
       x: rect.x,
       xCenter: rect.w > 0 ? (rect.x + rect.w / 2) : rect.x,
@@ -139,7 +139,7 @@ function createScoreHighlightController({
       h: rect.h,
     }));
 
-    const notesOnLine = getNoteRectsInBand(bandTop, bandBottom).map((rect) => ({
+    const notesOnLine = getNoteRectsInBand(bandTop, bandBottom, svg).map((rect) => ({
       x: rect.x,
       y: rect.y,
       w: rect.w,
@@ -293,6 +293,7 @@ function createScoreHighlightController({
     const stop = Number(el.dataset && el.dataset.end);
     return {
       el,
+      svg: el.ownerSVGElement || null,
       x,
       y,
       w: w == null ? 0 : w,
@@ -351,7 +352,7 @@ function createScoreHighlightController({
 
   // Elements overlapping [bandTop, bandBottom] have y in (bandTop - maxH, bandBottom),
   // so a binary search over the y-sorted list plus an exact overlap check is enough.
-  function rectsInBand(list, maxHeight, bandTop, bandBottom) {
+  function rectsInBand(list, maxHeight, bandTop, bandBottom, svg = null) {
     if (!Array.isArray(list) || !list.length) return [];
     const minY = bandTop - Math.max(0, maxHeight);
     let lo = 0;
@@ -366,6 +367,7 @@ function createScoreHighlightController({
       const rect = list[i];
       if (rect.y >= bandBottom) break;
       if (rect.y + rect.h <= bandTop) continue;
+      if (svg && rect.svg !== svg) continue;
       hits.push(rect);
     }
     return hits;
@@ -405,14 +407,14 @@ function createScoreHighlightController({
     return hits;
   }
 
-  function getBarRectsInBand(bandTop, bandBottom) {
+  function getBarRectsInBand(bandTop, bandBottom, svg = null) {
     const cache = buildNoteHighlightIndexCache();
-    return cache ? rectsInBand(cache.barsByY, cache.barMaxH, bandTop, bandBottom) : [];
+    return cache ? rectsInBand(cache.barsByY, cache.barMaxH, bandTop, bandBottom, svg) : [];
   }
 
-  function getNoteRectsInBand(bandTop, bandBottom) {
+  function getNoteRectsInBand(bandTop, bandBottom, svg = null) {
     const cache = buildNoteHighlightIndexCache();
-    return cache ? rectsInBand(cache.notesByY, cache.noteMaxH, bandTop, bandBottom) : [];
+    return cache ? rectsInBand(cache.notesByY, cache.noteMaxH, bandTop, bandBottom, svg) : [];
   }
 
   function queryNoteHighlightElementsByRenderIdx(renderIdx) {

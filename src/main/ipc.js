@@ -1783,12 +1783,12 @@ function registerIpcHandlers(ctx) {
   // Recording a recent entry must not widen the file allowlist: the renderer can
   // call these channels with any path, and recorded entries are granted again at
   // startup. Only paths that are already allowed may be recorded.
-  async function rememberRecentPath(candidate) {
+  async function rememberRecentPath(candidate, { directory = false } = {}) {
     const raw = String(candidate || "").trim();
     if (!raw) return false;
     const guarded = await guardedPath(raw);
     if (!guarded.ok) return false;
-    if (pathGuard) pathGuard.grantSync(guarded.path);
+    if (pathGuard) pathGuard.grantSync(guarded.path, { directory });
     return true;
   }
 
@@ -1804,7 +1804,7 @@ function registerIpcHandlers(ctx) {
   });
   ipcMain.handle("recent:folder", async (_event, entry) => {
     const root = entry && typeof entry === "object" ? entry.path : entry;
-    if (root && !(await rememberRecentPath(root))) return false;
+    if (root && !(await rememberRecentPath(root, { directory: true }))) return false;
     addRecentFolder(entry);
     return true;
   });

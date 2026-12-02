@@ -255,6 +255,11 @@ assert.doesNotMatch(
   /recent:folder[\s\S]{0,700}addRootSync/,
   "recent:folder must not widen the allowlist",
 );
+assert.match(
+  ipcSource,
+  /recent:folder[\s\S]{0,900}rememberRecentPath\(root,\s*\{\s*directory:\s*true\s*\}\)/,
+  "recent:folder must grant directory semantics, not the parent directory",
+);
 
 // Changing a path-bearing setting must refresh the guard, otherwise the new folder
 // only works after a restart (EACCES_GUARDED until then).
