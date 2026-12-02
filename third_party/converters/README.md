@@ -49,8 +49,9 @@ At release time each platform builds its own converters on the target runner, th
 
 ## Licensing
 
-- `abc2xml` and `xml2abc` remain LGPL-2.1-or-later; their sources and license files
-  are kept under `third_party/abc2xml/` and `third_party/xml2abc/`.
+- `abc2xml` and `xml2abc` remain LGPL, as declared in their source headers; their
+  sources and license files are kept under `third_party/abc2xml/` and
+  `third_party/xml2abc/`.
 - PyInstaller's bootloader is GPL-2.0 with the upstream exception that permits
   distributing bundled applications.
 - The embedded Python runtime is covered by the Python Software Foundation License;
