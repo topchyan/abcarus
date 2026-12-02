@@ -42,7 +42,12 @@ function resolvePython(explicit) {
     : candidate;
 }
 
-const PYTHON_UTF8_ENV = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+const PYTHON_UTF8_ENV = {
+  ...process.env,
+  PYTHONUTF8: "1",
+  PYTHONIOENCODING: "utf-8",
+  PYTHONLEGACYWINDOWSSTDIO: "0",
+};
 
 function run(command, args, { cwd, timeoutMs = 120000 } = {}) {
   return new Promise((resolve) => {

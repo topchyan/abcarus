@@ -36,7 +36,12 @@ function executableName(name) {
   return process.platform === "win32" ? `${name}.exe` : name;
 }
 
-const PYTHON_UTF8_ENV = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" };
+const PYTHON_UTF8_ENV = {
+  ...process.env,
+  PYTHONUTF8: "1",
+  PYTHONIOENCODING: "utf-8",
+  PYTHONLEGACYWINDOWSSTDIO: "0",
+};
 
 function run(command, args, { cwd, timeoutMs = 120000 } = {}) {
   return new Promise((resolve) => {
@@ -84,6 +89,13 @@ async function compareCommand({ label, pythonCommand, pythonArgs, binaryCommand,
     });
   }
   assertSameBytes(`${label}: stdout`, expected.stdout, actual.stdout, failures);
+  if (expected.code !== actual.code || Buffer.compare(expected.stdout, actual.stdout) !== 0) {
+    failures.push({
+      label: `${label}: diagnostics`,
+      expected: `${expected.code} / ${expected.stdout.toString("utf8").slice(0, 200)}`,
+      actual: `${actual.code} / ${actual.stdout.toString("utf8").slice(0, 200)} / stderr=${actual.stderr.toString("utf8").slice(0, 200)}`,
+    });
+  }
   return { expected, actual };
 }
 

@@ -70,7 +70,12 @@ async function syncFile(fs, filePath) {
   try {
     // Windows rejects fsync on a handle opened read-only.
     handle = await fs.promises.open(filePath, "r+");
-    await handle.sync();
+    try {
+      await handle.sync();
+    } catch (error) {
+      // Windows can reject fsync with EPERM/EINVAL even for a writable handle.
+      if (!error || !["EPERM", "EINVAL"].includes(String(error.code))) throw error;
+    }
   } finally {
     if (handle) await handle.close();
   }

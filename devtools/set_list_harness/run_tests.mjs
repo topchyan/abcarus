@@ -168,7 +168,7 @@ function test(name, fn) {
 }
 
 await test("print bounds preserve abc2svg systems and honor the skip marker", async () => {
-  const mainSource = fs.readFileSync("src/main/index.js", "utf8");
+  const mainSource = fs.readFileSync("src/main/index.js", "utf8").replace(/\r\n/g, "\n");
   assert.match(mainSource, /\.print-tune:last-child\s*\{/);
   assert.doesNotMatch(mainSource, /\.print-tune:last-of-type\s*\{/);
   const buildPrintHtmlSource = mainSource.match(
