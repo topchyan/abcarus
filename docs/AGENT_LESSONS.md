@@ -49,6 +49,19 @@ process/tooling trap rather than ordinary product behavior.
   `EPERM`/`EINVAL` even for a writable handle; handle those explicitly instead
   of assuming POSIX behavior.
 
+## Pull requests and review bots
+
+- **Green checks are not a review.** `gh pr checks` does not show inline review
+  comments; Codex (or a human) can leave P1/P2 findings while every job is green.
+  Read `gh pr view <n> --comments` and
+  `gh api repos/<owner>/<repo>/pulls/<n>/comments` before merging.
+- **The release agent owns its PR until the release is published.** That means
+  checks, review findings, merge, master CI, tag workflow, and at least one
+  downloaded artifact + checksum. Do not hand off after opening the PR.
+- If a review finding is already in a published release, fix it in a patch
+  release and link the finding/PR in the changelog; do not silently rewrite a
+  published tag.
+
 ## Verification discipline
 
 - `npm run test:quick` is the fast gate; `npm run test:release-preflight` is

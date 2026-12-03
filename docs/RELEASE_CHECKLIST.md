@@ -76,6 +76,25 @@ Manual (optional):
   - Ensure `## [Unreleased]` exists.
   - Add a new `## [X.Y.Z] - YYYY-MM-DD` section right under it.
 
+## 2b) Track the release PR (release agent owns it)
+
+When the release is prepared through a PR, track it until merge and release.
+Green checks are not enough: review bots can leave inline findings that do not
+appear in `gh pr checks`.
+
+```sh
+gh pr view <number> --json comments,reviews
+gh api repos/<owner>/<repo>/pulls/<number>/comments
+gh pr checks <number> --watch
+```
+
+- Read all review comments, including bot findings.
+- Fix P1/P2 findings before merge, or explicitly record a follow-up and ship a
+  patch release if the finding is already published.
+- Do not merge only because CI is green.
+- After merge, confirm the `master` CI and tag release workflow are green, then
+  verify at least one downloaded artifact and its checksum.
+
 ## 3) Release (recommended)
 
 This flow bumps the version, updates release docs, commits, and creates a tag:
