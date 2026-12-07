@@ -5,8 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-
-
+### Fixed
+- Updated the frozen converters to Willem Vree's latest LGPL snapshots: `abc2xml` VERSION 118 / Mercurial revision 269 (overlay measure-numbering fix) and `xml2abc` VERSION 117 / revision 177 (version-label synchronization; code otherwise unchanged). The source lock records the supplied archive hash and the author's MIT-distribution permission.
+- Converter golden checks now normalize the generated MusicXML `encoding-date`, so the regression fixtures no longer change merely because they were regenerated on a different day.
 
 ## [1.15.1] - 2026-12-02
 ### Security

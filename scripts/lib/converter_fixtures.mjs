@@ -43,6 +43,20 @@ export const CONVERTER_FIXTURES = [
     abc2xmlArgs: [],
   },
   {
+    name: "overlay.abc",
+    content: [
+      "X:1",
+      "T:Overlay measures",
+      "M:4/4",
+      "L:1/4",
+      "K:C",
+      "C D E F | G A B c |",
+      "& E G c e | & G c e g |",
+      "",
+    ].join("\n"),
+    abc2xmlArgs: [],
+  },
+  {
     name: "multitune.abc",
     content: [
       "X:1",

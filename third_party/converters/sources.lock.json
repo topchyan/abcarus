@@ -1,33 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02T00:00:00.000Z",
+  "updatedAt": "2026-12-06T00:00:00.000Z",
   "build": {
     "python": "3.11",
     "pyinstaller": "6.22.3"
   },
   "converters": {
     "abc2xml": {
-      "version": "268",
+      "version": "118",
       "sourceFile": "third_party/abc2xml/abc2xml.py",
-      "sha256": "76cd2c5c4fc44b28ab2ce923f196d23d09b93fcefa8cfa90a10754d38e15b56e",
+      "sha256": "62ea46ffc5bc5d4f037fbbb50324cf82ae3a24f24d4f1ad270f748c3e4a7f732",
       "license": "LGPL",
-      "licenseNote": "Header declares the Lesser GNU General Public License but does not name a version.",
+      "licenseNote": "Header declares the Lesser GNU General Public License without naming a version. Willem Vree confirmed these LGPL snapshots and permitted use in the MIT distribution on 2026-12-06; exact LGPL version is still not named. Source revision: 269.",
       "upstream": {
-        "homepage": "https://wim.vree.org/svgParse/abc2xml.html",
-        "source": "vendored snapshot; exact upstream revision was not recorded",
-        "retrievedAt": "2026-01-07"
+        "source": "Willem Vree private Mercurial snapshot (LGPL), supplied 2026-12-06",
+        "archiveSha256": "3e6e38b5c401a0895f3915249b2ad057db3a455e8c070327d7471550c1809354",
+        "retrievedAt": "2026-12-06",
+        "homepage": "https://wim.vree.org/svgParse/abc2xml.html"
       }
     },
     "xml2abc": {
-      "version": "177",
+      "version": "117",
       "sourceFile": "third_party/xml2abc/xml2abc.py",
-      "sha256": "6957bd88cdeedafa7a7cc5e2eec3f3ffc6449ef84e5337c46f0aa673f83725b4",
+      "sha256": "a8bbbdced38b1ab2681d284a2442e693168e64042856b6019262d3bf6f5bc662",
       "license": "LGPL",
-      "licenseNote": "Header declares the Lesser GNU General Public License but does not name a version.",
+      "licenseNote": "Header declares the Lesser GNU General Public License without naming a version. Willem Vree confirmed these LGPL snapshots and permitted use in the MIT distribution on 2026-12-06; exact LGPL version is still not named. Source revision: 177.",
       "upstream": {
-        "homepage": "https://wim.vree.org/svgParse/xml2abc.html",
-        "source": "vendored snapshot; exact upstream revision was not recorded",
-        "retrievedAt": "2026-08-07"
+        "source": "Willem Vree private Mercurial snapshot (LGPL), supplied 2026-12-06",
+        "archiveSha256": "3e6e38b5c401a0895f3915249b2ad057db3a455e8c070327d7471550c1809354",
+        "retrievedAt": "2026-12-06",
+        "homepage": "https://wim.vree.org/svgParse/xml2abc.html"
       }
     }
   }

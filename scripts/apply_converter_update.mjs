@@ -284,6 +284,7 @@ export async function applyConverterUpdate({
   explicit = {},
   apply = false,
   allowSameVersion = false,
+  allowVersionDecrease = false,
   verify = false,
   verifyRunner = null,
   python = "",
@@ -335,15 +336,16 @@ export async function applyConverterUpdate({
       const currentEntry = current[update.name];
       const from = currentEntry.version;
       const cmp = compareVersions(update.version, from);
-      if (cmp < 0) {
+      if (cmp < 0 && !allowVersionDecrease) {
         throw new Error(
           `${update.name}: refusing rollback ${from} -> ${update.version}. `
-          + "Use the older source explicitly only after a deliberate review."
+          + "Use the older source explicitly only after a deliberate review, "
+          + "or pass --allow-version-decrease when upstream changed its version scheme."
         );
       }
       update.from = from;
       update.sameVersion = cmp === 0;
-      update.changed = cmp > 0 || (cmp === 0 && update.sha256 !== currentEntry.sha256);
+      update.changed = cmp !== 0 || update.sha256 !== currentEntry.sha256;
       if (update.sameVersion && update.changed && !allowSameVersion) {
         throw new Error(
           `${update.name}: VERSION is still ${update.version}, but the source hash changed. `
@@ -426,6 +428,8 @@ Default is a dry run. --apply writes the sources and sources.lock.json.
 --verify runs build --verify, goldens:check and the converter tests; on failure
 it restores the previous sources, lock and platform binaries.
 --allow-same-version permits a reviewed source change without a VERSION bump.
+--allow-version-decrease permits an explicit upstream version-scheme change
+  (for example 268 -> 118); review the source diff first.
 Accepted sources: .py files, .zip archives, or directories. URLs must be https://.
 `);
     return;
@@ -443,6 +447,7 @@ Accepted sources: .py files, .zip archives, or directories. URLs must be https:/
     },
     apply: Boolean(args.apply),
     allowSameVersion: Boolean(args["allow-same-version"]),
+    allowVersionDecrease: Boolean(args["allow-version-decrease"]),
     verify: Boolean(args.verify),
     python: typeof args.python === "string" ? args.python : "",
   });

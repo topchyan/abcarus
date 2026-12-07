@@ -16,9 +16,9 @@ licenses.
 | ABCarus first-party | this repository | MIT | `LICENSE`, `package.json` | Keep copyright/permission notice. |
 | abc2svg | v1.23.7 (2026-11-30) | LGPL-3.0-or-later | `third_party/abc2svg/abc2svg-1.js`, `COPYING.LESSER`, `core/license` | Keep LGPL text/notices; provide source. Core is LGPL3+; `MIT.txt` scope is undocumented. |
 | abc2svg `Scc1t2` samples | bundled | **UNRESOLVED** | `third_party/abc2svg/Scc1t2/*` | No separate license file; upstream credits HammerSound. See `LICENSES/Scc1t2-UNRESOLVED.txt`. |
-| abc2xml.py | VERSION 268 | LGPL, exact version **UNRESOLVED** | `third_party/abc2xml/abc2xml.py` | Source is vendored; exact LGPL version must be confirmed. Full LGPL-2.1 and LGPL-3.0 texts included. |
-| xml2abc.py | VERSION 177 | LGPL, exact version **UNRESOLVED** | `third_party/xml2abc/xml2abc.py` | Same as abc2xml. |
-| Frozen converters | built from 268/177 | Derived from above | `third_party/converters/`, `third_party/converters/sources.lock.json` | `sources.lock.json` pins versions/hashes; source is in the repository; PyInstaller/Python notices included. |
+| abc2xml.py | VERSION 118 (Mercurial rev 269) | LGPL; exact version not named | `third_party/abc2xml/abc2xml.py` | Willem Vree supplied this LGPL snapshot and permitted MIT-distribution use on 2026-12-06. Full LGPL-2.1 and LGPL-3.0 texts included; exact LGPL version still needs confirmation. |
+| xml2abc.py | VERSION 117 (Mercurial rev 177) | LGPL; exact version not named | `third_party/xml2abc/xml2abc.py` | Same permission/provenance as abc2xml. |
+| Frozen converters | built from 118/117 | Derived from above | `third_party/converters/`, `third_party/converters/sources.lock.json` | `sources.lock.json` pins versions/hashes; source is in the repository; PyInstaller/Python notices included. |
 | midi2abc | bundled | MIT | `third_party/midi2abc/LICENSE`, `LICENSES/midi2abc-MIT.txt` | Keep MIT text/attribution. |
 | Tabulator | 6.3.1 | MIT | `third_party/tabulator/LICENSE`, `LICENSES/Tabulator-MIT.txt` | Keep MIT text. |
 | CodeMirror | vendored 6.x build | MIT | `third_party/codemirror/cm.js`, `VERSION.txt`; full text in `LICENSES/CodeMirror-MIT.txt` | Keep MIT text/attribution. |
@@ -41,8 +41,9 @@ licenses.
 These are explicitly **not** represented as cleared:
 
 1. **abc2xml/xml2abc LGPL version.** The source headers do not name a version.
-   Ask Willem Vree for the exact license of 268/177 and, separately, for the
-   271/179 source and license.
+   Willem Vree supplied the 118/117 (Mercurial 269/177) LGPL snapshots and
+   permitted MIT-distribution use on 2026-12-06; the exact LGPL version still
+   needs confirmation. The 271/179 sources/license also remain unconfirmed.
 2. **abc2svg `Scc1t2` samples.** No separate license in the vendored tree; ask
    upstream or remove the samples from the distributed build.
 3. **TimGM6mb.** GPL-2.0-only per Debian/MuseScore; a third-party Musical

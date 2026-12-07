@@ -1,10 +1,11 @@
-abc2xml.py (VERSION 268) and xml2abc.py (VERSION 177)
+abc2xml.py (VERSION 118, Mercurial rev 269) and xml2abc.py (VERSION 117, Mercurial rev 177)
 
 Authors: Willem G. Vree and contributors
 Files: third_party/abc2xml/abc2xml.py, third_party/xml2abc/xml2abc.py
 
 Both headers declare the "Lesser GNU General Public License" without naming a
-version. The exact LGPL version is unresolved and must be confirmed upstream.
+version. Willem Vree supplied these LGPL snapshots and permitted use in the MIT
+distribution on 2026-12-06; the exact LGPL version is still not named.
 Full LGPL-2.1 and LGPL-3.0 texts are included in this directory; do not assume
 which one applies until the author confirms.
 

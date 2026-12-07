@@ -1,19 +1,20 @@
 {
-  "generatedAt": "2026-12-02T16:17:19.594Z",
+  "generatedAt": "2026-12-07T00:51:55.811Z",
   "sources": {
     "abc2xml": {
-      "version": "268",
-      "sha256": "76cd2c5c4fc44b28ab2ce923f196d23d09b93fcefa8cfa90a10754d38e15b56e"
+      "version": "118",
+      "sha256": "62ea46ffc5bc5d4f037fbbb50324cf82ae3a24f24d4f1ad270f748c3e4a7f732"
     },
     "xml2abc": {
-      "version": "177",
-      "sha256": "6957bd88cdeedafa7a7cc5e2eec3f3ffc6449ef84e5337c46f0aa673f83725b4"
+      "version": "117",
+      "sha256": "a8bbbdced38b1ab2681d284a2442e693168e64042856b6019262d3bf6f5bc662"
     }
   },
   "fixtures": [
     "basic.abc",
     "microtones.abc",
     "crlf.abc",
+    "overlay.abc",
     "multitune.abc"
   ]
 }

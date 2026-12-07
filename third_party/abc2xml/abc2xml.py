@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # coding=latin-1
 '''
-Copyright (C) 2012-2025: Willem G. Vree
+Copyright (C) 2012-2026: Willem G. Vree
 Contributions: Nils Liberg, Nicolas Froment, Norman Schmidt, Reinier Maliepaard, Martin Tarenskeen,
                Paul Villiger, Alexander Scheutzow, Herbert Schneider, David Randolph, Michael Strasser
 
@@ -18,7 +18,7 @@ try:    import xml.etree.cElementTree as E
 except: import xml.etree.ElementTree as E
 import types, sys, os, re, datetime
 
-VERSION = 268
+VERSION = 118
 
 python3 = sys.version_info[0] > 2
 lmap = lambda f, xs: list (map (f, xs))   # eager map for python 3
@@ -2066,9 +2066,11 @@ class MusicXml:
         if 'perc' in attrs_cpy.get ('V', ''): del attrs_cpy ['K'] # remove key from percussion voice
         msre, overlay = s.mkMeasure (1, maten[0], lev + 1, attrs_cpy)
         addElem (part, msre, lev + 1)
+        mnum = 1
         for i, maat in enumerate (maten[1:]):
             s.overlayVnum = s.overlayVnum + 1 if overlay else 0
-            msre, next_overlay = s.mkMeasure (i+2, maat, lev + 1)
+            if not overlay: mnum += 1
+            msre, next_overlay = s.mkMeasure (mnum, maat, lev + 1)
             if overlay: mergePartMeasure (part, msre, s.overlayVnum, rOpt)
             else:       addElem (part, msre, lev + 1)
             overlay = next_overlay

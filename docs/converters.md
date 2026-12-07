@@ -132,14 +132,17 @@ npm run test:converters
 npm run test:musicxml-batch
 ```
 
-Note: the author's site currently offers Windows `.exe` archives for 271/179,
-and the GitHub "Python script" link reports older 118/117 sources. The update
-tool therefore refuses archives without Python sources; obtain the matching
-source from the author instead of pulling a stale mirror.
+Willem Vree supplied the LGPL snapshots as `abc2xml@269.py` (VERSION 118) and
+`xml2abc@177.py` (VERSION 117) on 2026-12-06. The author's site still offers
+Windows `.exe` archives for 271/179; their Python sources are not available
+there. The update tool refuses archives without Python sources, so do not pull
+a stale GitHub mirror as a substitute. The attached snapshot used a different
+version scheme (268/177 -> 118/117); after reviewing the diff, the updater
+accepts the decrease with `--allow-version-decrease`.
 
 ## Golden regression (old vs new)
 
-`devtools/converters_harness/golden/` stores the 268/177 output for the four
+`devtools/converters_harness/golden/` stores the 118/117 output for the four
 fixtures. `converters:goldens:check` runs the current Python sources against
 those files; any behavior change is printed with the differing line and the
 actual output is written under `kitchen/tools/converter-goldens/actual/`.

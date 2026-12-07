@@ -32,8 +32,8 @@ vendored tree; see `LICENSES/Scc1t2-UNRESOLVED.txt`.
 ABCarus includes **abc2xml** and **xml2abc** for MusicXML conversion.
 
 - Author: Willem G. Vree and contributors
-- Sources: `third_party/abc2xml/abc2xml.py` (VERSION 268),
-  `third_party/xml2abc/xml2abc.py` (VERSION 177)
+- Sources: `third_party/abc2xml/abc2xml.py` (VERSION 118, Mercurial rev 269),
+  `third_party/xml2abc/xml2abc.py` (VERSION 117, Mercurial rev 177)
 - License: GNU Lesser General Public License; the exact version is
   **unresolved** because the headers do not name it. Both LGPL-2.1 and LGPL-3.0
   texts are included in `LICENSES/`; see
@@ -171,7 +171,7 @@ ABCarus is built with **Electron**; Electron includes Node.js and Chromium.
 
 The registry marks these as unresolved rather than cleared:
 
-- exact LGPL version of abc2xml/xml2abc 268/177;
+- exact LGPL version of abc2xml/xml2abc 118/117;
 - `Scc1t2` sample license;
 - TimGM6mb PD claim / preferred source form;
 - exact Lucide upstream version.

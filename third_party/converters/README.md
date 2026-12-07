@@ -41,6 +41,8 @@ hashes. Update sources through the gated updater, not by hand:
 npm run converters:update -- --archive <path|https-url>   # dry run
 npm run converters:update -- --archive <path|https-url> --apply --verify
 # --verify builds, runs goldens/tests and rolls back on failure
+# if upstream changed its version scheme (e.g. 268 -> 118), review the diff and
+# add --allow-version-decrease
 
 # non-transactional:
 npm run converters:update -- --archive <path|https-url> --apply
@@ -53,8 +55,11 @@ At release time each platform builds its own converters on the target runner, th
 
 ## Licensing
 
-- `abc2xml` and `xml2abc` remain LGPL, as declared in their source headers; their
-  sources and license files are kept under `third_party/abc2xml/` and
+- `abc2xml` (VERSION 118, Mercurial rev 269) and `xml2abc` (VERSION 117,
+  rev 177) remain LGPL, as declared in their source headers. Willem Vree
+  supplied these snapshots and permitted use in the MIT distribution on
+  2026-12-06; the exact LGPL version is still not named in the header.
+- Their sources and license files are kept under `third_party/abc2xml/` and
   `third_party/xml2abc/`.
 - PyInstaller's bootloader is GPL-2.0 with the upstream exception that permits
   distributing bundled applications.

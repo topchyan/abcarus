@@ -61,8 +61,14 @@ function run(command, args, { cwd, timeoutMs = 120000 } = {}) {
   });
 }
 
-function normalizeEol(buffer) {
-  return Buffer.from(buffer.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+function normalizeGolden(buffer) {
+  return Buffer.from(
+    buffer
+      .toString("utf8")
+      .replace(/\r\n/g, "\n")
+      .replace(/<encoding-date>[^<]*<\/encoding-date>/g, "<encoding-date>1970-01-01</encoding-date>"),
+    "utf8",
+  );
 }
 
 function firstDifference(expected, actual) {
@@ -103,13 +109,13 @@ function generate({ python }) {
         maxBuffer: 64 * 1024 * 1024,
       });
       const xmlPath = goldenPath("abc2xml", fixture.name, ".xml");
-      fs.writeFileSync(xmlPath, xmlResult);
+      fs.writeFileSync(xmlPath, normalizeGolden(xmlResult));
       const abcResult = execFileSync(python, [xml2abcScript, xmlPath], {
         cwd: path.dirname(xmlPath),
         env: PYTHON_UTF8_ENV,
         maxBuffer: 64 * 1024 * 1024,
       });
-      fs.writeFileSync(goldenPath("xml2abc", fixture.name, ".abc"), abcResult);
+      fs.writeFileSync(goldenPath("xml2abc", fixture.name, ".abc"), normalizeGolden(abcResult));
       console.log(`updated ${path.relative(repoRoot, xmlPath)} and xml2abc/${fixture.name.replace(/\.abc$/, "")}.abc`);
     }
     const abc2xml = readSourceEntry(repoRoot, "abc2xml");
@@ -144,7 +150,7 @@ async function check({ python }) {
       const inputPath = path.join(fixturesDir, fixture.name);
       const xmlActual = await run(python, [abc2xmlScript, ...(fixture.abc2xmlArgs || []), inputPath], { cwd: fixturesDir });
       const xmlExpected = fs.readFileSync(xmlGoldenPath);
-      if (xmlActual.code !== 0 || Buffer.compare(normalizeEol(xmlExpected), normalizeEol(xmlActual.stdout)) !== 0) {
+      if (xmlActual.code !== 0 || Buffer.compare(normalizeGolden(xmlExpected), normalizeGolden(xmlActual.stdout)) !== 0) {
         failures.push({
           label: `abc2xml/${fixture.name}`,
           expected: xmlExpected,
@@ -155,7 +161,7 @@ async function check({ python }) {
 
       const abcActual = await run(python, [xml2abcScript, xmlGoldenPath], { cwd: path.dirname(xmlGoldenPath) });
       const abcExpected = fs.readFileSync(abcGoldenPath);
-      if (abcActual.code !== 0 || Buffer.compare(normalizeEol(abcExpected), normalizeEol(abcActual.stdout)) !== 0) {
+      if (abcActual.code !== 0 || Buffer.compare(normalizeGolden(abcExpected), normalizeGolden(abcActual.stdout)) !== 0) {
         failures.push({
           label: `xml2abc/${fixture.name}`,
           expected: abcExpected,

@@ -7,9 +7,9 @@
   <identification>
     <creator type="composer">Test Composer</creator>
     <encoding>
-      <encoder>abc2xml version 268</encoder>
+      <encoder>abc2xml version 118</encoder>
       <software>https://wim.vree.org/svgParse/abc2xml.html</software>
-      <encoding-date>2026-12-02</encoding-date>
+      <encoding-date>1970-01-01</encoding-date>
     </encoding>
   </identification>
   <part-list>
