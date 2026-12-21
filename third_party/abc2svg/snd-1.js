@@ -134,7 +134,7 @@ if(s.part){s.part1=first
 v=s.part.text[0]
 for(i=0;i<first.parts.length;i++){if(first.parts[i]==v)
 first.p_s[i]=s}}}}
-function relink(s,dt){var s2
+function relink(s,dt){var s2,m
 s.time+=dt
 if(s.dur)
 s.dur-=dt
@@ -143,6 +143,9 @@ if(dt<0){s2=s
 do{s2=s2.prev}while(s2&&!s2.dur)
 if(s2){s2.dur+=dt
 s2.pdur=s2.dur/play_fac
+for(m=0;m<=s2.nhd;m++)
+s2.notes[m].pdur=s2.notes[m].dur
+/ play_fac
 while(s2&&s2.time>=s.time)
 s2=s2.prev
 if(s2)
@@ -248,6 +251,11 @@ dt=s.time-abc_time
 if(dt!=0){p_time+=dt/play_fac
 abc_time=s.time}
 s.ptim=p_time
+if(s.dt!=undefined){for(let m=0;m<=s.nhd;m++){if(s.notes[m].dt)
+s.notes[m].ptim=p_time
++s.notes[m].dt/play_fac}
+if(s.dt<0){for(let s2=s.ts_prev;s2;s2=s2.ts_prev){if(s2.time<=s.time+s.dt){s2.ntadv=s.dt/play_fac
+break}}}}
 if(s.part){rst=s
 rst_fac=play_fac}
 switch(s.type){case C.BAR:if(s.time!=b_tim){b_tim=s.time
@@ -286,6 +294,8 @@ break
 case C.REST:case C.NOTE:d=s.dur
 d/=play_fac
 s.pdur=d
+for(var m=0;m<=s.nhd;m++)
+s.notes[m].pdur=s.notes[m].dur/play_fac
 break
 case C.METER:s_m=s
 break
@@ -329,7 +339,7 @@ po.c_i[i]=0
 while(p_v.voice_down){p_v=p_v.voice_down
 po.v_c[p_v.v]=i}
 po.p_v[s2.v]=true}
-function play_cont(po){var d,i,st,m,n,note,g,s2,t,maxt,now,p_v,C=abc2svg.C,s=po.s_cur
+function play_cont(po){var d,i,st,m,n,note,g,s2,t,maxt,now,p_v,t2,C=abc2svg.C,s=po.s_cur
 function var_end(s){var i,s2,s3,a=s.rep_v||s.rep_s
 ti=0
 for(i=1;i<a.length;i++){s2=a[i]
@@ -378,6 +388,11 @@ if(s.noplay){s=s.ts_next
 continue}
 if(t>maxt)
 break
+if(s.ntadv)
+maxt-=s.ntadv
+/ po.conf.speed
+if(s.vol)
+po.v_vol[s.v]=s.vol
 switch(s.type){case C.BLOCK:if(s.subtype=="midictl"){po.midi_ctrl(po,s,t)}else if(s.subtype=='midiprog'){po.v_c[s.v]=s.chn
 if(s.instr!=undefined)
 po.c_i[po.v_c[s.v]]=s.instr
@@ -391,7 +406,7 @@ set_ctrl(po,s,t)
 for(g=s.extra;g;g=g.next){d=g.pdur/po.conf.speed
 for(m=0;m<=g.nhd;m++){note=g.notes[m]
 if(!note.noplay)
-po.note_run(po,g,note.midi,t+g.dtim,d)}}
+po.note_run(po,g,note.midi,t+g.dtim,d,(note.vol||s.vol||s.p_v.vol||po.v_vol[s.v]||72)*po.conf.gain/.7)}}
 break
 case C.NOTE:case C.REST:if(!po.p_v[s.v])
 set_ctrl(po,s,t)
@@ -399,7 +414,11 @@ d=s.pdur/po.conf.speed
 if(s.type==C.NOTE){for(m=0;m<=s.nhd;m++){note=s.notes[m]
 if(note.tie_s||note.noplay)
 continue
-po.note_run(po,s,note.midi,t,note.tie_e?do_tie(note,d):d)}}
+t2=note.ptim!=null?note.ptim+t-s.ptim:t
+d=note.pdur/po.conf.speed
+if(t2<0||d<=0)
+continue
+po.note_run(po,s,note.midi,t2,note.tie_e?do_tie(note,d):d,(note.vol||s.vol||s.p_v.vol||po.v_vol[s.v]||72)*po.conf.gain/.7)}}
 if(po.onnote&&s.istart){i=s.istart
 st=(t-now)*1000
 po.timouts.push(setTimeout(po.onnote,st,i,true))
@@ -409,7 +428,7 @@ setTimeout(po.onnote,st+d*1000,i,false)}
 break}
 if(!s.bar_type){if(s.ts_next){s=s.ts_next
 if(s.ptim!=s.ts_prev.ptim)
-t=po.stim+s.ptim/po.conf.speed}else{if(s.p_dur)
+t=po.stim+s.ptim/po.conf.speed}else{if(s.pdur)
 t+=s.pdur/po.conf.speed
 s=null}
 continue}
@@ -461,6 +480,8 @@ get_part(po)
 po.stim=po.get_time(po)+.3
 -po.s_cur.ptim/po.conf.speed
 po.p_v=[]
+if(!po.conf.gain)
+po.conf.gain=.7
 play_cont(po)}
 if(typeof module=='object'&&typeof exports=='object')
 exports.ToAudio=ToAudio
@@ -524,10 +545,12 @@ if(gen.holdVolEnv)
 parm.hold=Math.pow(2,gen.holdVolEnv.amount/1200)
 if(gen.decayVolEnv)
 parm.decay=Math.pow(2,gen.decayVolEnv.amount/1200)
+/ 3
 if(gen.sustainVolEnv)
 parm.sustain=gen.sustainVolEnv.amount/10
 if(gen.releaseVolEnv)
 parm.release=Math.pow(2,gen.releaseVolEnv.amount/1200)
+/ 4
 if(gen.initialAttenuation)
 parm.atte=gen.initialAttenuation/10
 if(gen.sampleID){sid=gen.sampleID.amount
@@ -637,7 +660,7 @@ po.v_b[s.v]=0
 po.v_b[s.v]=(po.v_b[s.v]&~0x1fc000)
 +(s.val<<14)
 break
-case 7:s.p_v.vol=s.val/127
+case 7:s.p_v.vol=s.val
 break
 case 10:s.p_v.pan=s.val/63.5-1
 break
@@ -654,7 +677,8 @@ i=po.v_b[s.v]?0:128*128}
 if(po.v_b[s.v])
 i+=po.v_b[s.v]
 po.c_i[s.chn]=i}
-function note_run(po,s,key,t,d){var g,st,t2=t,c=po.v_c[s.v],instr=po.c_i[c],k=key|0,parm=params[instr][k],o=po.ac.createBufferSource(),v=s.p_v.vol==undefined?.7:s.p_v.vol
+function note_run(po,s,key,t,d,vol){vol/=127
+var g,st,t2=t,c=po.v_c[s.v],instr=po.c_i[c],k=key|0,parm=params[instr][k],o=po.ac.createBufferSource(),v=vol
 if(!v||!parm)
 return
 o.buffer=parm.buffer
@@ -673,12 +697,18 @@ t2+=parm.attack
 g.gain.linearRampToValueAtTime(v,t2)}
 t2+=parm.hold
 g.gain.setValueAtTime(v,t2)}
-if(parm.sustain&&parm.decay>.01){v=parm.sustain==100?.01:v/Math.pow(10,parm.sustain/20)
-g.gain.exponentialRampToValueAtTime(v,t2+parm.decay)}
-if(g.gain.cancelAndHoldAtTime)
-g.gain.cancelAndHoldAtTime(t+d)
-else{g.gain.cancelScheduledValues(t+d)
-g.gain.setValueAtTime(v,t+d)}
+if(parm.sustain&&parm.decay>.01){var dt=t+d-t2
+vol=v
+v=parm.sustain==100?.01:v/Math.pow(10,parm.sustain/20)
+g.gain.exponentialRampToValueAtTime(v,t2+parm.decay)
+if(dt>0&&dt<parm.decay)
+v=vol*Math.pow(v/vol,dt/parm.decay)
+if(g.gain.cancelAndHoldAtTime){g.gain.cancelAndHoldAtTime(t+d)
+g.gain.setValueAtTime(v,t+d)}else{g.gain.cancelScheduledValues(t+d)
+if(dt>0&&dt<parm.decay)
+g.gain.exponentialRampToValueAtTime(v,t+d)
+else
+g.gain.setValueAtTime(v,t+d)}}
 g.gain.linearRampToValueAtTime(0,t+d+Math.max(.01,parm.release*(conf.release==undefined?1:conf.release)))
 if(s.p_v.pan!=undefined){var p=po.ac.createStereoPanner()
 p.pan.value=s.p_v.pan
@@ -687,7 +717,7 @@ p.connect(g)}else{o.connect(g)}
 g.connect(po.gain)
 o.start(t)
 o.stop(t+d+Math.max(.01,parm.release*(conf.release==undefined?1:conf.release)))}
-function play_start(){if(po.stop){po.onend(repv)
+function play_start(){if(po.stop){po.onend(po.repv)
 return}
 gain.connect(ac.destination)
 abc2svg.play_next(po)}
@@ -712,7 +742,7 @@ gain=ac.createGain()
 gain.gain.value=conf.gain??.7}
 while(i_start.noplay)
 i_start=i_start.ts_next
-po={conf:conf,onend:conf.onend||empty,onnote:conf.onnote||empty,s_end:i_end,s_cur:i_start,repv:i_lvl||0,tgen:2,get_time:get_time,midi_ctrl:midi_ctrl,midi_prog:midi_prog,note_run:note_run,timouts:[],v_c:[],c_i:[],v_b:[],ac:ac,gain:gain,rates:rates}
+po={conf:conf,onend:conf.onend||empty,onnote:conf.onnote||empty,s_end:i_end,s_cur:i_start,repv:i_lvl||0,v_vol:[],tgen:2,get_time:get_time,midi_ctrl:midi_ctrl,midi_prog:midi_prog,note_run:note_run,timouts:[],v_c:[],c_i:[],v_b:[],ac:ac,gain:gain,rates:rates}
 if(i_loop)
 po.s_loop=i_start
 w_instr++
@@ -777,12 +807,12 @@ return
 det_tb[k]=a
 a*=163.84
 po.op.send(new Uint8Array([0xf0,0x7f,0x7f,0x08,0x02,0,0x01,k,k,(a>>7)&0x7f,a&0x7f,0xf7]),t)}
-function note_run(po,s,k,t,d){var j,a=(k*100)%100,c=po.v_c[s.v],i=po.c_i[c]
+function note_run(po,s,k,t,d,vol){var j,a=(k*100)%100,c=po.v_c[s.v],i=po.c_i[c]
 k|=0
 t*=1000
 d*=1000
 mutone(k,a,t)
-po.op.send(new Uint8Array([0x90+c,k,(po.conf.gain??.7)*127]),t)
+po.op.send(new Uint8Array([0x90+c,k,vol]),t)
 po.op.send(new Uint8Array([0x80+c,k,0]),t+d-20)}
 function midi_ctrl(po,s,t){po.op.send(new Uint8Array([0xb0+po.v_c[s.v],s.ctrl,s.val]),t*1000)}
 function midi_prog(po,s){var i,c=s.chn
@@ -811,7 +841,7 @@ while(1){o=os.next()
 if(!o||o.done)
 break
 if(o.value.name==name){op=o.value
-break}}},play:function(i_start,i_end,i_lvl,i_loop){po={conf:conf,onend:conf.onend||empty,onnote:conf.onnote||empty,s_end:i_end,s_cur:i_start,repv:i_lvl||0,tgen:2,get_time:get_time,midi_ctrl:midi_ctrl,midi_prog:midi_prog,note_run:note_run,timouts:[],op:op,v_c:[],c_i:[]}
+break}}},play:function(i_start,i_end,i_lvl,i_loop){po={conf:conf,onend:conf.onend||empty,onnote:conf.onnote||empty,s_end:i_end,s_cur:i_start,repv:i_lvl||0,v_vol:[],tgen:2,get_time:get_time,midi_ctrl:midi_ctrl,midi_prog:midi_prog,note_run:note_run,timouts:[],op:op,v_c:[],c_i:[]}
 if(i_loop)
 po.s_loop=i_start
 abc2svg.play_next(po)},stop:function(){po.stop=true
@@ -1026,8 +1056,17 @@ if(a[0]!='='||!a[1])
 return bad()
 a.shift()
 v=a.shift()
-if(/^[A-Za-z]$/.test(k)){if(!/^(\*?[0135-9],*'*)+$/.test(v))
-return bad
+if(/^[A-Za-z]$/.test(k)){let c,i=0
+for(;i<v.length;i++){c=v[i]
+if(c=='*'||c=='0')
+continue
+if(c<'1'||c>'9')
+return bad()
+do{c=v[++i]}while(c==','||c=="'")
+while(1){c=v[i+1]
+if(!(cfmt.chord?.asr&&cfmt.chord.asr[c])&&!(val.asr&&val.asr[c]))
+break
+i++}}
 if(!val.alias)
 val.alias={}
 val.alias[k]=v
@@ -1041,6 +1080,25 @@ return bad()
 chnm[k[0]]=v
 continue
 case"alias":return bad()
+case"asr":k=v.split(':')
+if(k.length!=2||k[0].length!=1)
+return bad()
+v=k[1].match(/^([\d.-]+)?,?([\d.]+)?,?([\d.-]+)?/)
+if(!v||v.length<2)
+return bad()
+v.shift()
+if(v[0])
+v[0]=+v[0]
+if(v[1])
+v[1]=+v[1]
+if(v[2])
+v[2]=+v[2]
+if(v[0]<-1||v[0]>1||v[1]>127||v[2]<-1||v[2]>1)
+return bad()
+if(!val.asr)
+val.asr={}
+val.asr[k[0]]=v
+continue
 case"instr":if(v[0]<'1'||v[0]>'9'){if(v[0]=='"')
 v=v.slice(1,-1)
 v=get_prog(v)}
@@ -1063,27 +1121,33 @@ Object.assign(s,val)}else{if(!cfmt.chord)
 cfmt.chord={}
 if(cfmt.chord.alias&&val.alias){Object.assign(cfmt.chord.alias,val.alias)
 delete val.alias}
-if(cfmt.chord.type&&val.type){Object.assign(cfmt.chord.type,val.type)
-delete val.type}
+if(cfmt.chord.asr&&val.asr){Object.assign(cfmt.chord.asr,val.asr)
+delete val.asr}
 Object.assign(cfmt.chord,val)}},set_fmt:function(of,cmd,parm){if(cmd=="chordkit")
 return abc2svg.chord.set_kit(this,cmd,parm)
-if(cmd!="chord")
+if(cmd!="chord"&&cmd!="pickup")
 return of(cmd,parm)
 if(!parm)
 parm="1"
 var c,i,j,n,rhy,s,abc=this,cfmt=abc.cfmt(),curv=abc.get_curvoice(),parse=abc.get_parse(),a=parm
-function bad(){abc.syntax(1,abc.errs.bad_val,"%%chord")}
+function bad(){abc.syntax(1,abc.errs.bad_val,"%%"+cmd)}
+if(!cfmt.chord)
+cfmt.chord={}
 n=+a[0]
-if(isNaN(n))
-n=1
+if(cmd=="pickup"){rhy=cfmt.chord?.rhy
+if(isNaN(n)||!rhy||n>=rhy.length)
+return bad()
+n=rhy.length-n
+rhy=rhy.slice(n).concat(rhy.slice(0,n))
+n=cfmt.chord.gchnb}else
+{if(isNaN(n))
+n=cfmt.chord.gchnb||1
 else
 a=a.slice(1).trim()
-if(!cfmt.chord){if(!n)
-return
-cfmt.chord={}}
 if(!cfmt.chord.alias)
 cfmt.chord.alias={}
-if(/[A-Za-z]/.test(a)){rhy=[]
+if(!a){if(n)
+rhy=cfmt.chord?.rhy}else if(/[A-Za-z]/.test(a)){rhy=[]
 i=0
 if(a[0]=='+')
 rhy.push('+'),i++
@@ -1099,19 +1163,17 @@ else if(abc2svg.chord.alias[c])
 rhy.push(abc2svg.chord.alias[c])
 else
 return bad()}}else{rhy=a.match(/((\*?[0135-9],*'*)+|\+)/g)}
-if(!rhy)
-return bad()
+if(n&&!rhy)
+return bad()}
 if(parse.state>=2&&curv){s=abc.new_block("midigch")
 s.play=s.invis=1
 s.on=n
-if(n)
-s.gchnb=n
-if(rhy.length)
-s.rhy=rhy}else{cfmt.chord.on=n
-if(n)
-cfmt.chord.gchnb=n
-if(rhy.length)
-cfmt.chord.rhy=rhy}},set_hooks:function(abc){abc.set_format=abc2svg.chord.set_fmt.bind(abc,abc.set_format)}}
+if(n){s.gchnb=n
+if(a)
+s.rhy=rhy}}else{cfmt.chord.gchon=!!n
+if(n){cfmt.chord.gchnb=n
+if(a)
+cfmt.chord.rhy=rhy}}},set_hooks:function(abc){abc.set_format=abc2svg.chord.set_fmt.bind(abc,abc.set_format)}}
 abc2svg.genchrd=function(first,voice_tb,cfmt){var chnm,i,k,vch,s,gchon,rhy,ti,dt,gchnb,inv,chmid=[],md=first.p_v.meter.wmeasure,nextim=0,C=abc2svg.C,trans=48+(cfmt.chord.trans?cfmt.chord.trans*12:0)
 function chcr(b,ch){var j,r,i=ch.length
 if(b){while(--i>0){if(ch[i]==b)
@@ -1178,11 +1240,12 @@ n=chmid.length
 r+=trans
 for(m=0;m<n;m++)
 chmid[m]+=r}
-function set_dur(s2,tim){if(s2.dur||tim==s2.time||s2.nhd==undefined)
+function set_dur(s2,tim){if(s2.dur||s2.nhd==undefined)
 return
-s2.dur=tim-s2.time
+s2.dur=tim-s2.time-(s2.dt||0)
 for(var m=0;m<=s2.nhd;m++)
-s2.notes[m].dur=s2.dur}
+s2.notes[m].dur=s2.dur
++(s2.notes[m].dte||0)}
 function addnt(s,p){p="GHIJKghijk".indexOf(p)
 if((p%5)>=chmid.length)
 return
@@ -1190,7 +1253,7 @@ s.nhd++
 s.notes.push({midi:chmid[p%5]})
 if(p>=5)
 s.notes[s.nhd].midi+=12}
-function gennum(s,p){var c,nt,m=0
+function gennum(s,p){var asr,c,nt,m=0
 if(p[0]=='*'){m++}
 for(;m<p.length;m++){c=+p[m]
 switch(c){case 1:c=chmid[0]
@@ -1199,12 +1262,13 @@ case 3:c=chmid[1]
 break
 case 5:c=chmid[2]
 break
-default:while(!chmid[c])
+case 7:case 8:case 9:while(!chmid[c])
 c--
 c=chmid[c]
 if(s.notes[s.nhd]&&s.notes[s.nhd].midi>=c)
 c=0
-break}
+break
+default:continue}
 if(c){s.nhd++
 nt={midi:c}
 s.notes.push(nt)}
@@ -1213,7 +1277,25 @@ nt.midi+=12
 m++}
 while(p[m+1]==','){if(c)
 nt.midi-=12
-m++}}}
+m++}
+if(cfmt.chord?.asr){while(1){c=cfmt.chord.asr[p[m+1]]
+if(!c)
+break
+m++
+if(asr){if(c[0])
+asr[0]=c[0]
+if(c[1])
+asr[1]=c[1]
+if(c[2])
+asr[2]=c[2]}else{asr=c}}}
+if(s.nhd>=0&&asr){if(asr[0]){nt.dt=asr[0]*dt
+s.dt??=0
+if(nt.dt<0&&s.dt>nt.dt)
+s.dt=nt.dt}
+if(asr[1])
+nt.vol=asr[1]
+if(asr[2])
+nt.dte=asr[2]*dt}}}
 function insch(s_next,tim){if(!chmid.length)
 return
 var s,m,s2=vch.last_sym,i=rhy[ti++]
@@ -1258,9 +1340,12 @@ s.prev=s2
 s2.next=s
 set_dur(s2,tim)
 vch.last_sym=s
-if(s_next){s.ts_next=s_next
-s.ts_prev=s_next.ts_prev
-s_next.ts_prev=s
+if(s_next){s2=s_next
+while(s2.ts_prev&&s2.ts_prev.time>tim)
+s2=s2.ts_prev
+s.ts_next=s2
+s.ts_prev=s2.ts_prev
+s2.ts_prev=s
 s.ts_prev.ts_next=s}else{while(s2.ts_next)
 s2=s2.ts_next
 s2.ts_next=s
@@ -1305,20 +1390,22 @@ nextim=s.time
 break}}
 if(!s.dur){if(s.bar_num&&ti>=rhy.length){ti=0}else if(s.wmeasure){md=s.wmeasure
 if(rhy[0]!='+')
-bld_rhy(meterhy(s))}else if(s.subtype=="midigch"){if(gchon&&s.rhy)
-bld_rhy(s.rhy)
-if(s.gchnb)
+bld_rhy(meterhy(s))}else if(s.subtype=="midigch"){if(s.gchnb)
 gchnb=s.gchnb
+if(gchon&&s.rhy)
+bld_rhy(s.rhy)
 if(s.on!=undefined){gchon=s.on
-if(!gchon)
-set_dur(vch.last_sym,s.time)}}}
+set_dur(vch.last_sym,s.time)
+ti=0}}}
 if(!s.ts_next)
 break
 s=s.ts_next}
 if(gchon){while(s.time+(s.dur||0)>nextim){insch(s.dur?null:s,nextim)
 if(rhy[0]=='+')
 break
-nextim+=dt}
+nextim+=dt
+if(ti>=rhy.length)
+ti=0}
 set_dur(vch.last_sym,s.time+(s.dur||0))}}
 if(!abc2svg.mhooks)
 abc2svg.mhooks={}

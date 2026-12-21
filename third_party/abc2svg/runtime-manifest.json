@@ -2,39 +2,32 @@
   "schema": "abcarus.abc2svg-runtime.v1",
   "upstream": {
     "project": "abc2svg",
-    "version": "v1.23.7",
-    "date": "2026-11-30",
+    "version": "v1.23.8",
+    "date": "2026-12-20",
     "checkIn": "e035e7f60c152376e24975fe427f8f4ec132393f",
-    "archiveUrl": "third_party/_upd/abc2svg-tip-dist-20261130.zip",
-    "archiveSha256": "509c858efc13a9a25433dca959f9dcc789641d65a2e75e613a6f2495b1bd256d",
+    "archiveUrl": "third_party/_upd/abc2svg-tip-dist-20261220.zip",
+    "archiveSha256": "9d9ac1c949c167a4d77fd66434baba3cd7b71985c34ca9c28447b02062d66965",
     "distribution": "tip-build",
     "sourceZipUrl": "https://chiselapp.com/user/moinejf/repository/abc2svg/zip/abc2svg-tip.zip?uuid=tip",
-    "sourceZipSha256": "7633d6f3898a60095e2173f51c5b42dae8e987705c93cbe372153a345a373c5f",
-    "sourceVdate": "2026-11-30"
+    "sourceZipSha256": "1646dbfa2f813bdb36adb01ae7efaf19fe165b453939eecbc34eb9f11a2ddc44",
+    "sourceVdate": "2026-12-20"
   },
-  "filesLockSha256": "0cdf17f4e8146ec3cf3c488a57eef50f1bac6b5d499bc746bb889406e7fce126",
+  "filesLockSha256": "5e96b61a847e5ee0f9c5ffdfa3307d6829506e11fa38c12f4d48950973785c41",
   "artifacts": {
     "abc2svg-1.js": {
-      "upstreamSha256": "dc7202f0479628b1e4dd8e5eef37386139d3e8f76d177d95af9416d20cfb3fe4",
-      "sha256": "dc7202f0479628b1e4dd8e5eef37386139d3e8f76d177d95af9416d20cfb3fe4"
+      "upstreamSha256": "50407818e25de95e1a9569a6f5e77e85d9564d87e947cc404cc773dbb5c0d7c4",
+      "sha256": "50407818e25de95e1a9569a6f5e77e85d9564d87e947cc404cc773dbb5c0d7c4"
     },
     "MIDI-1.js": {
       "upstreamSha256": "d08a3620fd7f0eece977f18ae04461974c2080071278dab0df4bdceec0234b23",
       "sha256": "d08a3620fd7f0eece977f18ae04461974c2080071278dab0df4bdceec0234b23"
     },
     "snd-1.js": {
-      "upstreamSha256": "dcf522258fe5c1cac68771acd9ecd2c41a780d2727bf7ac027f29b70b7eb8cab",
-      "sha256": "b03e161502e469396e99d1f940471c330a7991eafd6b3406222a3c733f960405"
+      "upstreamSha256": "f9e1911a7804e59a14837c12db0534b7f7c0c7ab6d849ea2d39c7763e7ebbc7f",
+      "sha256": "32ed607a7d472eef80ae07b6746132351bbb486ef1d00c7734d1822af713fcb8"
     }
   },
   "patches": [
-    {
-      "id": "0002-sf2-envelope-noteoff",
-      "recipe": "patches/abc2svg/0002-sf2-envelope-noteoff.json",
-      "sourcePatch": "patches/abc2svg/0002-sf2-envelope-noteoff.patch",
-      "upstreamTicket": null,
-      "removeWhen": "Remove after upstream truncates SF2 gain automation at note-off and the unpatched runtime passes the SoundFont envelope gate."
-    },
     {
       "id": "0003-sf2-release-scale",
       "recipe": "patches/abc2svg/0003-sf2-release-scale.json",

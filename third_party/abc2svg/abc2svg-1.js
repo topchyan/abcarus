@@ -20,6 +20,7 @@ abc2svg.b40p=function(b){return((b/40)|0)*7+abc2svg.b40_p[b%40]-19}
 abc2svg.b40a=function(b){return abc2svg.b40_a[b%40]}
 abc2svg.b40m=function(b){return((b/40)|0)*12+abc2svg.b40_m[b%40]}
 abc2svg.ch_alias={"maj":"","min":"m","-":"m","°":"dim","+":"aug","+5":"aug","maj7":"M7","Δ7":"M7","Δ":"M7","min7":"m7","-7":"m7","ø7":"m7b5","°7":"dim7","min+7":"m+7","aug7":"+7","7+5":"+7","7#5":"+7","sus":"sus4","7sus":"7sus4"}
+abc2svg.dynvol={pppp:16,ppp:20,pp:33,p:49,mp:64,mf:80,f:96,ff:112,fff:125,ffff:127}
 abc2svg.font_tb=[]
 abc2svg.font_st={}
 abc2svg.hdn={}
@@ -407,6 +408,10 @@ if(!s.ottava)
 s.ottava=[]
 s.ottava[i[3]=='('?0:1]=j
 glovar.ottava=1}
+break
+case 6:i=abc2svg.dynvol[nm]
+if(i)
+s.vol=i
 break
 case 8:if(s.type!=C.NOTE){error(1,s,errs.must_note,nm)
 continue}
@@ -5299,13 +5304,19 @@ continue}
 s_last_chg=s;clef_type=clef_type=='t'?'b':'t';s2=insert_clef(s3,clef_type,clef_type=="t"?2:4);s2.clef_auto=true}
 return clef_type_start}
 function set_clefs(){var s,s2,st,v,p_voice,g,new_type,new_line,p_staff,pit,staff_clef=new Array(nstaff+1),sy=cur_sy,mid=[]
-function adjoct(s){var d,g,m
+function adjoct(s,s1){var d,g,m,s2=s
 if(s.clef_oct_transp==voice_tb[s.v+1].clef.clef_oct_transp&&s.clef_octave==voice_tb[s.v+1].clef.clef_octave)
 return
-s=(s.clef_octave&&!s.clef_oct_transp)?s.p_v.sym:voice_tb[s.v+1].sym
+s=s1.next
+if(!s2.clef_octave||s2.clef_oct_transp){while(s&&s.v!=s2.v+1)
+s=s.ts_next}
+if(!s)
+return
 d=s.p_v.clef.clef_octave
 s.p_v.clef.clef_octave=null
-while(s){if(s.type==C.NOTE){for(m=0;m<=s.nhd;m++)
+while(s){if(s.type==C.CLEF||s.type==C.STAVES)
+break
+if(s.type==C.NOTE){for(m=0;m<=s.nhd;m++)
 s.notes[m].pit+=d}else if(s.type==C.GRACE){for(g=s.extra;g;g=g.next)
 for(m=0;m<=g.nhd;m++)
 g.notes[m].pit+=d}
@@ -5339,7 +5350,7 @@ for(v=0;v<voice_tb.length;v++){if(!sy.voices[v]||sy.voices[v].second)
 continue
 p_voice=voice_tb[v];st=sy.voices[v].st;s2=p_voice.clef
 if(sy.voices[v+1]&&sy.voices[v+1].st==st){if((voice_tb[v+1].clef.clef_octave&&!voice_tb[v+1].clef.clef_oct_transp)||(s2.clef_octave&&!s2.clef_oct_transp))
-adjoct(s2)
+adjoct(s2,s)
 if(voice_tb[v+1].clef.clef_type
 !=s2.clef_type)
 s2.clef_auto=1}
@@ -6939,7 +6950,7 @@ if(curvoice.v==par_sy.top_voice){sym_link(s)}else if(voice_tb[par_sy.top_voice].
 curvoice=voice_tb[par_sy.top_voice]
 sym_link(s)
 curvoice=p_v}else if(voice_tb[par_sy.top_voice].time>s.time){p_v=voice_tb[par_sy.top_voice]
-for(s2=p_v.sym;;s2=s2.next){if(s2.time>=s.time){set_ref(s)
+for(s2=p_v.sym;;s2=s2.next){if(s2.time>=s.time||!s2.next){set_ref(s)
 s.fmt=cfmt
 s.next=s2
 s.prev=s2.prev
@@ -7743,9 +7754,8 @@ if(s){s.beam_end=true
 if(grace)
 grace.gr_shift=true}
 break
-case'\n':if(cfmt.barsperstaff)
-break
-curvoice.eoln=true
+case'\n':if(!cfmt.barsperstaff&&par_sy.voices[curvoice.v]?.range==0)
+curvoice.eoln=1
 break
 case'&':if(grace){syntax(1,errs.bad_grace)
 break}
@@ -7892,7 +7902,7 @@ syntax(1,"Start of slur without note")
 if(grace){syntax(1,"No end of grace note sequence");curvoice.last_sym=grace.prev;curvoice.last_note=last_note_sav
 if(grace.prev)
 grace.prev.next=null}
-if(!no_eol&&!cfmt.barsperstaff&&!vover&&char_tb['\n'.charCodeAt(0)]=='\n')
+if(!no_eol&&!cfmt.barsperstaff&&!vover&&par_sy.voices[curvoice.v]?.range==0&&char_tb['\n'.charCodeAt(0)]=='\n')
 curvoice.eoln=true
 if(curvoice.eoln&&cfmt.breakoneoln&&curvoice.last_note)
 curvoice.last_note.beam_end=true}
@@ -8927,10 +8937,8 @@ return
 if(s.time!=s.prev.time||w_tb[s.prev.type])
 s.seqst=1
 if(s.type==C.PART){s.prev.next=s.prev.ts_next=s.next
-if(s.next){if(s.next.type==C.KEY&&s.next.next)
-s.next.next.part=s
-else
-s.next.part=s
+if(s.next){for(s2=s.next;s2;s2=s2.next){if(s2.type!=C.KEY&&s2.type!=C.BLOCK){s2.part=s
+break}}
 s.next.prev=s.prev
 if(s.soln)
 s.next.soln=1
@@ -8976,10 +8984,8 @@ s.prev.next=s.next
 else
 s.p_v.sym=s.next
 vtb[v]=s.next
-if(s.next){if(s.next.type==C.KEY&&s.next.next)
-s.next.next.part=s
-else
-s.next.part=s
+if(s.next){for(s2=s.next;s2;s2=s2.next){if(s2.type!=C.KEY&&s2.type!=C.BLOCK){s2.part=s
+break}}
 s.next.prev=s.prev
 if(s.soln)
 s.next.soln=1}
@@ -8998,7 +9004,7 @@ function ins_pq(){var s,s2,p_v=voice_tb[par_sy.top_voice]
 while(1){s=parse.pq_d.shift()
 if(!s)
 break
-for(s2=p_v.sym;;s2=s2.next){if(s2.time>=s.time&&s2.dur){s.next=s2
+for(s2=p_v.sym;s2;s2=s2.next){if(s2.time>=s.time&&s2.dur){s.next=s2
 s.prev=s2.prev
 s.prev.next=s2.prev=s
 s.v=s2.v
@@ -10440,4 +10446,4 @@ this.nreq++
 abc2svg.loadjs(fn+"-1.js",load_end,function(){abc2svg.modules.errmsg('Error loading the module '+fn)
 load_end()})}
 return this.nreq==nreq_i}}
-abc2svg.version="v1.23.7";abc2svg.vdate="2026-11-30"
+abc2svg.version="v1.23.8";abc2svg.vdate="2026-12-21"

@@ -1,6 +1,6 @@
 // abc2svg - tonotes.js - convert ABC to a list of MIDI notes
 //
-// Copyright (C) 2021-2025 Jean-Francois Moine
+// Copyright (C) 2021-2026 Jean-Francois Moine
 //
 // This file is part of abc2svg.
 //
@@ -66,6 +66,7 @@ abc2svg.abc_end = function() {
 			speed: 1
 		},
 		tgen: 3600, 	// generate by (for) 1 hour
+		v_vol: [],		
 		get_time: function() { return -.3},	// (move the time origin)
 		midi_ctrl: function(po, s, t) {
 			abc2svg.print(' v:' + s.v
@@ -81,12 +82,13 @@ abc2svg.abc_end = function() {
 				abc2svg.print(' v:' + s.v
 					+ '  MIDI channel ' + (s.chn + 1))
 		}, // midi_prog()
-		note_run: function(po, s, k, t, d) {
+		note_run: function(po, s, k, t, d, vol) {
 			abc2svg.print(' ' + (t * 100).toFixed(0) +
 				'\t' + po.c_i[po.v_c[s.v]] +
 				'\t' + pit(k) +
 				'\t' + (d * 100).toFixed(0) +
-				'\t' + vn[s.p_v.id])
+				'\t' + vn[s.p_v.id] +
+				'\t' + vol.toFixed(0))
 		}, // note_run()
 		v_c: [],		// voice to channel
 		c_i: []			// channel to instrument
@@ -126,7 +128,7 @@ abc2svg.abc_end = function() {
 		abc2svg.printErr("\n--- Errors ---\n" + user.errtxt)
 
 	abc2svg.print('# MIDI flow (time and duration in 1/100s)\n\
-# time instr  pitch  duration voice')
+# time instr  pitch  duration voice   volume')
 
 	// loop on the tunes and
 	while (1) {

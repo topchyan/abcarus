@@ -134,6 +134,7 @@ const archiveSha = sha256(fs.readFileSync(outZip));
 // 4) New manifest: same managed set, new hashes/patch queue.
 const nextManifest = JSON.parse(JSON.stringify(manifest));
 nextManifest.upstream.date = arg("vdate", "2026-11-30");
+nextManifest.upstream.version = arg("version", nextManifest.upstream.version);
 nextManifest.upstream.archiveUrl = path.relative(root, outZip);
 nextManifest.upstream.archiveSha256 = archiveSha;
 nextManifest.upstream.distribution = "tip-build";
