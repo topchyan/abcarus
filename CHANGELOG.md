@@ -6,11 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+
+## [1.16.0] - 2026-12-21
 ### Changed
 - Updated the bundled abc2svg runtime to the upstream `v1.23.8` snapshot from 2026-12-20. The update includes notation, lyric, multivoice and playback fixes; the upstream SoundFont envelope change also removes the obsolete envelope workaround, while ABCarus retains its configurable note-fade scale.
 - Updated the abc2svg playback and runtime upgrade harnesses for the new upstream playback state and native SoundFont release envelope.
-
-
 
 ## [1.15.2] - 2026-12-07
 ### Fixed
