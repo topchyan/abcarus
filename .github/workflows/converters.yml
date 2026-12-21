@@ -58,7 +58,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - macos-15
+          - macos-15-intel
           - windows-latest
     env:
       ABCARUS_REQUIRE_CONVERTERS: "1"
