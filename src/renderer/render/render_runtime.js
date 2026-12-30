@@ -10,9 +10,36 @@ import {
 } from "./render_payload_model.js";
 import { createRenderPipelineController } from "./render_pipeline_controller.js";
 
+function findAbcCommentStart(line) {
+  let escaped = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === "\\") {
+      escaped = !escaped;
+      continue;
+    }
+    if (ch === "%" && !escaped) return i;
+    escaped = false;
+  }
+  return -1;
+}
+
+function normalizeAbcLineAccidentals(line) {
+  const commentAt = findAbcCommentStart(line);
+  if (commentAt < 0) return line.replace(/([_^])3\/4/g, "$13/2");
+  const code = line.slice(0, commentAt);
+  const comment = line.slice(commentAt);
+  return code.replace(/([_^])3\/4/g, "$13/2") + comment;
+}
+
 export function normalizeAccThreeQuarterToneForAbc2svg(text) {
   // abc2svg renders the equivalent three-quarter-tone accidental as 3/2 semitones.
-  return String(text || "").replace(/([_^])3\/4/g, "$13/2");
+  // Comments and %%-directives are not music: leave them untouched so a stale
+  // commented-out microtonal header cannot trigger compatibility rewrites.
+  return String(text || "")
+    .split(/(\r\n|\n|\r)/)
+    .map((part, index) => (index % 2 === 1 ? part : normalizeAbcLineAccidentals(part)))
+    .join("");
 }
 
 export function createRenderRuntime({

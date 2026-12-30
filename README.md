@@ -11,6 +11,7 @@ ABCarus is a desktop application for working with music encoded in ABC notation.
 - Fast rendering and playback for iterative editing
 - Focus/selection playback controls for targeted practice/debug
 - Print/PDF export for single tunes or full files
+- [MP4 practice video export](docs/performance-timeline.md) with synchronized score highlighting
 - MusicXML import/export (bundled in release builds)
 - Error scanning and grouped diagnostics for large files
 

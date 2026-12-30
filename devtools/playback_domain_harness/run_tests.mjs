@@ -39,7 +39,11 @@ const { createPlaybackPlayerController } = await importBundledModule(
 const { createFocusModeController } = await importBundledModule(
   "src/renderer/playback/focus_mode_controller.js",
 );
-const { injectGchordOn } = await importBundledModule(
+const {
+  hasPlaybackVaryingSanitizeWarnings,
+  injectGchordOn,
+  sanitizeAbcForPlayback,
+} = await importBundledModule(
   "src/renderer/playback/playback_payload_model.js",
 );
 const { createAbSelectionPlaybackController } = await importBundledModule(
@@ -54,6 +58,31 @@ const {
 } = await importBundledModule(
   "src/renderer/playback/selection_playback_model.js",
 );
+
+{
+  const continuation = sanitizeAbcForPlayback("X:1\nK:C\nC D | \\\nE F |\n");
+  assert.deepEqual(
+    continuation.warnings.map((warning) => warning && warning.kind),
+    ["line-continuation"],
+    "trailing backslashes should be reported as line-continuation warnings",
+  );
+  assert.equal(
+    hasPlaybackVaryingSanitizeWarnings(continuation.warnings),
+    false,
+    "line-continuation cleanup is formatting-only and must not trigger the playback warning toast",
+  );
+  const spacer = sanitizeAbcForPlayback("X:1\nK:C\ny4 C|\n");
+  assert.ok(
+    spacer.warnings.some((warning) => warning && warning.kind === "spacer-rest-y"),
+    "spacer-rest replacement must still be reported",
+  );
+  assert.equal(
+    hasPlaybackVaryingSanitizeWarnings(spacer.warnings),
+    true,
+    "playback-affecting sanitizations must still trigger the playback warning toast",
+  );
+  assert.equal(hasPlaybackVaryingSanitizeWarnings([]), false);
+}
 
 {
   assert.equal(normalizeSelectionRepeatsLengthSafe("A B :|2 C|"), "A B  |  C|");

@@ -5,6 +5,7 @@ import {
   stripRepeatsLengthSafe,
 } from "./selection_playback_model.js";
 import {
+  hasPlaybackVaryingSanitizeWarnings,
   normalizeBarsForPlayback,
   normalizeReadableMidiDrumsForPlayback,
   relocateMidiDrumDirectivesIntoBody,
@@ -42,7 +43,7 @@ function createPlaybackPrepareController({
   isMidiDrumMustBeInVoicePlaybackError,
   hasMidiDrumMustBeInVoicePlaybackError,
   shouldRelocateMidiDrumsForPlayback,
-  normalizeAccThreeQuarterToneForAbc2svg,
+  normalizeAccThreeQuarterToneForAbc2svg = (text) => text,
   isChordProFullView,
 } = {}) {
   let lastMidiDrumCompatToastKey = null;
@@ -139,7 +140,9 @@ function createPlaybackPrepareController({
     const selectionMode = selectionRuntime.isSelectionMode();
     transport.lastPlaybackHasParts = /\nP\s*:/.test(`\n${playbackPayloadText || ""}`) || /\[\s*P\s*:/i.test(playbackPayloadText || "");
     transport.lastPlaybackHasPartOrder = /^\s*P\s*:/m.test(playbackPayloadText || "");
-    if (Array.isArray(transport.playbackSanitizeWarnings) && transport.playbackSanitizeWarnings.length) {
+    // Line-continuation cleanup is formatting-only; only warn when a
+    // playback-affecting sanitization actually occurred.
+    if (hasPlaybackVaryingSanitizeWarnings(transport.playbackSanitizeWarnings)) {
       showToast("Playback may vary (ABC sanitized for stability).", 3600);
     }
     if (!assertCleanAbcText(playbackPayloadText, "preparePlayback")) {
@@ -201,10 +204,15 @@ function createPlaybackPrepareController({
       }
     }
     playbackText = normalizeReadableMidiDrumsForPlayback(playbackText);
-    if (/[\\^_]3\/4/.test(playbackText)) {
-      transport.addSanitizeWarning({ kind: "playback-acc-3_4-normalized" });
-      playbackText = normalizeAccThreeQuarterToneForAbc2svg(playbackText);
-      showToast("Playback: 3/4-tone accidentals normalized (compat mode).", 3600);
+    {
+      // Comment-only header text must not trigger compat mode; the normalizer
+      // ignores comments, so an unchanged result means there is nothing to do.
+      const normalizedAcc = normalizeAccThreeQuarterToneForAbc2svg(playbackText);
+      if (normalizedAcc !== playbackText) {
+        transport.addSanitizeWarning({ kind: "playback-acc-3_4-normalized" });
+        playbackText = normalizedAcc;
+        showToast("Playback: 3/4-tone accidentals normalized (compat mode).", 3600);
+      }
     }
     if (shouldRelocateMidiDrumsForPlayback(scopedOptions)) {
       const relocated = relocateMidiDrumDirectivesIntoBody(playbackText);
@@ -293,9 +301,12 @@ function createPlaybackPrepareController({
             setErrorLineOffsetFromHeader(retryPayload.text.slice(0, transport.playbackIndexOffset));
           }
           let retryText = normalizeHeaderNoneSpacing(retryPayload.text);
-          if (/[\\^_]3\/4/.test(retryText)) {
-            transport.addSanitizeWarning({ kind: "playback-acc-3_4-normalized" });
-            retryText = normalizeAccThreeQuarterToneForAbc2svg(retryText);
+          {
+            const normalizedAcc = normalizeAccThreeQuarterToneForAbc2svg(retryText);
+            if (normalizedAcc !== retryText) {
+              transport.addSanitizeWarning({ kind: "playback-acc-3_4-normalized" });
+              retryText = normalizedAcc;
+            }
           }
           if (shouldRelocateMidiDrumsForPlayback(selectionRuntime.getScopedOptions())) {
             const relocated = relocateMidiDrumDirectivesIntoBody(retryText);

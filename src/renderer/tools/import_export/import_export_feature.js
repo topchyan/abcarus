@@ -1,3 +1,6 @@
+import { generateMidi } from "../../playback/performance_capture.js";
+import { createVideoScore } from "./video_score.js";
+import { renderVideoFrames } from "./video_frames.js";
 import { NEW_FILE_MINIMAL_ABC } from "../../abc/default_documents.js";
 import { composeHeaderPrefixPayload } from "../../abc/header_prefix_model.js";
 import { callAbc2svgSafely } from "../../security/abc_security.js";
@@ -576,23 +579,25 @@ function createImportExportFeature({
     }
   }
 
-  async function buildMidiBytesFromAbc() {
+  async function buildPerformance(forVideo) {
     ensureAbc2svgLoader();
     const AbcCtor = getAbcCtor();
     if (!AbcCtor) throw new Error("abc2svg not available.");
     const payload = getPlaybackPayload();
-    let text = normalizeHeaderNoneSpacing(payload.text || "");
-    if (/[\\^_]3\/4/.test(text)) {
-      text = normalizeAccThreeQuarterToneForAbc2svg(text);
-    }
+    // Comment-only header text must not trigger accidental rewrites.
+    const text = normalizeAccThreeQuarterToneForAbc2svg(
+      normalizeHeaderNoneSpacing(payload.text || ""),
+    );
     const modulesOk = await ensureAbc2svgModulesAsync(text);
     if (!modulesOk) throw new Error("Failed to load abc2svg modules.");
     await ensureMidiGenLoaded();
 
+    const video = forVideo ? createVideoScore(text) : null;
     const errors = [];
     const user = {
       errtxt: "",
-      img_out: () => {},
+      img_out: video ? video.image : () => {},
+      anno_stop: video ? (...args) => video.annotate(abc, ...args) : undefined,
       err: (m) => {
         const msg = String(m || "").trim();
         if (msg) errors.push(msg);
@@ -625,9 +630,10 @@ function createImportExportFeature({
           if (msg) errors.push(msg);
         };
       }
-      callAbc2svgSafely(abc, "midi_export", text);
+      callAbc2svgSafely(abc, "midi_export", video ? video.text : text);
       if (typeof win.midigen !== "function") throw new Error("midigen() not loaded.");
-      win.midigen();
+      if (video) video.prepare(abc.tunes);
+      generateMidi(win, video?.capture);
     } finally {
       if (abc2svgGlobal) {
         if (prevPrintErr === undefined) delete abc2svgGlobal.printErr;
@@ -645,11 +651,27 @@ function createImportExportFeature({
       const detail = errors.length ? errors[0] : "No MIDI output produced.";
       throw new Error(detail);
     }
-    return midi;
+    return video ? video.finish(midi) : { midi };
+  }
+
+  let exportingVideo = false;
+  async function exportVideo(score, name) {
+    const start = await api.startVideoExport(score.midi, name);
+    if (start.canceled) return start;
+    try {
+      await renderVideoFrames(score, api.appendVideoFrame, setStatus);
+      setStatus("Encoding MP4…");
+    } catch (error) {
+      await api.endVideoExport(false).catch(() => {});
+      throw error;
+    }
+    return api.endVideoExport(true);
   }
 
   async function exportMidiLike(type) {
-    const fn = type === "mp3" ? api && api.exportMp3 : api && api.exportMidi;
+    const video = type === "video";
+    if (video && exportingVideo) return;
+    const fn = video ? exportVideo : type === "mp3" ? api && api.exportMp3 : api && api.exportMidi;
     if (typeof fn !== "function") return;
     const abcText = getEditorText();
     if (!abcText.trim()) {
@@ -658,8 +680,10 @@ function createImportExportFeature({
     }
     setStatus("Exporting…");
     try {
-      const midiBytes = await buildMidiBytesFromAbc();
-      const res = await fn.call(api, midiBytes, getSuggestedBaseName());
+      if (video) exportingVideo = true;
+      const name = getSuggestedBaseName();
+      const score = await buildPerformance(video);
+      const res = await fn.call(api, video ? score : score.midi, name);
       if (!res || res.canceled) {
         setStatus("Ready");
         return;
@@ -677,10 +701,13 @@ function createImportExportFeature({
       logError(msg);
       setStatus("Error");
       await showSaveError(msg);
+    } finally {
+      if (video) exportingVideo = false;
     }
   }
 
   return {
+    exportVideo: () => exportMidiLike("video"),
     exportMidi: () => exportMidiLike("midi"),
     exportMp3: () => exportMidiLike("mp3"),
     exportMusicXml,

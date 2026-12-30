@@ -137,6 +137,34 @@ const { createHeaderLayersController } = await importBundledModule(
   assert.equal(runtime.assertCleanAbcText("[object Object]", "test"), false);
   assert.equal(errors.length, 1);
   assert.equal(runtime.normalizeAccThreeQuarterToneForAbc2svg("^3/4C _3/4D"), "^3/2C _3/2D");
+  const commentedHeader = [
+    "%%MIDI temperamentequal 53",
+    "%/ft515   {2 copy ft1543  }! %_3/4",
+    "%/sh515   {2 copy sh0     }! %^3/4",
+  ].join("\n");
+  const ordinaryTune = [
+    "X:151",
+    "T: Ov zarmanali",
+    "K:F",
+    "[M:4/4] A2B2 (^cd) (cB) |",
+  ].join("\n");
+  assert.equal(
+    runtime.normalizeAccThreeQuarterToneForAbc2svg(`${commentedHeader}\n${ordinaryTune}\n`),
+    `${commentedHeader}\n${ordinaryTune}\n`,
+    "commented-out microtonal headers must not trigger accidental normalization",
+  );
+  assert.equal(
+    runtime.normalizeAccThreeQuarterToneForAbc2svg(
+      "X:1\nK:C\nC D % _3/4 comment\n_3/4E ^3/4F |\n",
+    ),
+    "X:1\nK:C\nC D % _3/4 comment\n_3/2E ^3/2F |\n",
+    "only active accidental tokens outside comments are normalized",
+  );
+  assert.equal(
+    runtime.normalizeAccThreeQuarterToneForAbc2svg("K:C _3/4B\r\n% ^3/4\r\n"),
+    "K:C _3/2B\r\n% ^3/4\r\n",
+    "key signatures are normalized and comment-only lines stay untouched",
+  );
 
   runtime.initializePayload({
     getEditorText: () => "X:1\nK:C\n",

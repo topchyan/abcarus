@@ -5,8 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- File → Export → Video (MP4) renders the active tune with synchronized note and measure highlights, lyrics and audio. The shared PerformanceTimeline v1 contract describes the performed notes independently of the score layout.
 
-
+### Fixed
+- Playback no longer treats commented-out microtonal header definitions as active 3/4-tone accidentals. The playback compatibility toast now appears only when a real accidental token is rewritten, so ordinary tunes with stale `%_3/4`/`%^3/4` header comments no longer show a false warning.
+- The generic "Playback may vary (ABC sanitized for stability)" toast is no longer shown for line-continuation backslashes that are only removed as formatting cleanup. Sanitizations that can actually affect playback still show the warning.
 
 ## [1.16.0] - 2026-12-21
 ### Changed

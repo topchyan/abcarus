@@ -327,6 +327,11 @@ function normalizeBlankLinesForPlayback(text) {
   return out.join("\n");
 }
 
+function hasPlaybackVaryingSanitizeWarnings(warnings) {
+  return Array.isArray(warnings)
+    && warnings.some((warning) => warning && warning.kind !== "line-continuation");
+}
+
 function sanitizeAbcForPlayback(text) {
   const src = String(text || "");
   const lines = src.split(/\r\n|\n|\r/);
@@ -598,6 +603,7 @@ function stripChordSymbolsForPlayback(text) {
 
 export {
   detectKeyFieldNotLastBeforeBody,
+  hasPlaybackVaryingSanitizeWarnings,
   injectGchordOn,
   isInlineFieldOnlyLine,
   normalizeBarsForPlayback,

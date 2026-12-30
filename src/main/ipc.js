@@ -164,7 +164,7 @@ function runExecFile(execPath, args, timeoutMs) {
   });
 }
 
-async function resolveMp3Toolchain({ fs, pathModule, settings }) {
+async function resolveMediaToolchain({ fs, pathModule, settings }) {
   const timidity = await resolveExecutablePath({
     fs,
     pathModule,
@@ -1331,6 +1331,24 @@ function registerIpcHandlers(ctx) {
       };
     }
   });
+  require("./video_export").registerVideoExport({
+    ipcMain, fs, path, runExecFile,
+    cleanup: dir => removeDirBestEffort(fs, dir),
+    copyOutput: (source, target) => atomicCopyFileWithRetry(fs, path, source, target),
+    async chooseOutput(event, name) {
+      const toolchain = await resolveMediaToolchain({ fs, pathModule: path, settings: getSettings?.() });
+      if (!toolchain.ok) throw new Error("Configure FFmpeg and TiMidity++ in Settings → Options → Import/Export.");
+      const dialogId = "exportVideo";
+      const result = await dialog.showSaveDialog(getParentForDialog(event, "export:video:start") || undefined, {
+        title: "Export Video",
+        filters: [{ name: "MP4 Video", extensions: ["mp4"] }],
+        defaultPath: getDialogPath({ dialogId, suggestedName: sanitizeSuggestedFileBaseName(name) + ".mp4", preferFileNameOnPortal: true }),
+      });
+      if (result.canceled || !result.filePath) return null;
+      rememberDialogPath(result.filePath, { dialogId, filterIndex: 0 });
+      return { ...toolchain, filePath: result.filePath };
+    },
+  });
   ipcMain.handle("export:mp3", async (event, midiBytes, suggestedName) => {
     const toBuffer = (value) => {
       if (!value) return null;
@@ -1346,7 +1364,7 @@ function registerIpcHandlers(ctx) {
       return { ok: false, error: "No MIDI data to export." };
     }
     const settings = getSettings ? getSettings() : {};
-    const toolchain = await resolveMp3Toolchain({ fs, pathModule: path, settings });
+    const toolchain = await resolveMediaToolchain({ fs, pathModule: path, settings });
     if (!toolchain.ok) {
       return {
         ok: false,

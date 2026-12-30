@@ -4245,6 +4245,7 @@ appCommandsDomain = createAppCommandsDomain({
     exitPayloadMode: () => payloadModeFeature.exit(),
     exportMidi: () => importExportFeature.exportMidi(),
     exportMp3: () => importExportFeature.exportMp3(),
+    exportVideo: () => importExportFeature.exportVideo(),
     exportMusicXml: () => importExportFeature.exportMusicXml(),
     exportMusicXmlAll: () => importExportFeature.exportMusicXmlAll(),
     fileNew,

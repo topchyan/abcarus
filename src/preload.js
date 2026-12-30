@@ -99,6 +99,9 @@ contextBridge.exposeInMainWorld("api", {
   exportMusicXmlAll: async (payload) => requestMusicXmlBatchExport(payload),
   exportMidi: async (midiBytes, suggestedName) =>
     ipcRenderer.invoke("export:midi", midiBytes, suggestedName),
+  startVideoExport: (midi, name) => ipcRenderer.invoke("export:video:start", midi, name),
+  appendVideoFrame: (png, time) => ipcRenderer.invoke("export:video:frame", png, time),
+  endVideoExport: (commit) => ipcRenderer.invoke("export:video:end", commit),
   exportMp3: async (midiBytes, suggestedName) =>
     ipcRenderer.invoke("export:mp3", midiBytes, suggestedName),
   exportChordProPdf: async (inputPath, outputPath) =>

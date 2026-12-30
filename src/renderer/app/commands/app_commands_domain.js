@@ -109,6 +109,7 @@ function createAppCommandsDomain({
       exitPayloadMode: actions.exitPayloadMode,
       exportMidi: actions.exportMidi,
       exportMp3: actions.exportMp3,
+      exportVideo: actions.exportVideo,
       exportMusicXml: actions.exportMusicXml,
       exportMusicXmlAll: actions.exportMusicXmlAll,
       exportSettings: () => {

@@ -68,6 +68,7 @@ const RAW_BLOCKED_ACTIONS = new Set([
   "exportMusicXmlAll",
   "exportMidi",
   "exportMp3",
+  "exportVideo",
   "importMusicXml",
   "importMidi",
   "moveActiveTuneUp",
@@ -226,6 +227,7 @@ function createMenuActionsController({
     else if (actionType === "exportMusicXmlAll") await actions.exportMusicXmlAll();
     else if (actionType === "exportMidi") await actions.exportMidi();
     else if (actionType === "exportMp3") await actions.exportMp3();
+    else if (actionType === "exportVideo") await actions.exportVideo();
     else if (actionType === "exportPdf") await actions.runPrintAction("pdf");
     else if (actionType === "exportPdfAll") await actions.runPrintAllAction("pdf");
     else if (actionType === "close") await actions.requestCloseDocument();

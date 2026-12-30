@@ -115,6 +115,7 @@
     "test:musicxml-batch": "node devtools/musicxml_batch_harness/run_tests.cjs",
     "test:converters": "node devtools/converters_harness/run_tests.mjs",
     "test:import-export": "node devtools/import_export_harness/run_tests.mjs",
+    "test:video-export": "node devtools/video_export_harness/run_tests.mjs",
     "test:renderer-boundaries": "node devtools/renderer_boundaries_harness/run_tests.mjs",
     "test:ui-smoke": "node scripts/ui_smoke.mjs",
     "test:ui-playback-smoke": "node scripts/ui_smoke.mjs --playback",

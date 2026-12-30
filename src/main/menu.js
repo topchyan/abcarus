@@ -65,7 +65,7 @@ function resolveExecutableSync(configuredPath, names) {
   return "";
 }
 
-function canExportMp3(appState) {
+function canExportMedia(appState) {
   const settings = appState && appState.settings ? appState.settings : {};
   const timidity = resolveExecutableSync(settings.mp3ExportTimidityPath, ["timidity", "timidity++"]);
   const ffmpeg = resolveExecutableSync(settings.mp3ExportFfmpegPath, ["ffmpeg"]);
@@ -110,6 +110,7 @@ function buildDiagnosticsSubmenu(appState, sendMenuAction) {
 }
 
 function buildMenuTemplate(appState, sendMenuAction) {
+  const mediaEnabled = canExportMedia(appState);
   const recentFolders = appState.recentFolders.length
     ? appState.recentFolders.map((entry) => ({
         label: entry.label || entry.path,
@@ -197,7 +198,8 @@ function buildMenuTemplate(appState, sendMenuAction) {
           { label: "MusicXML…", accelerator: "CmdOrCtrl+Shift+E", click: () => sendMenuAction("exportMusicXml") },
           { label: "MusicXML (All Tunes)…", click: () => sendMenuAction("exportMusicXmlAll") },
           { label: "MIDI…", click: () => sendMenuAction("exportMidi") },
-          { label: "MP3…", click: () => sendMenuAction("exportMp3"), enabled: canExportMp3(appState) },
+          { label: "MP3…", click: () => sendMenuAction("exportMp3"), enabled: mediaEnabled },
+          { label: "Video (MP4)…", click: () => sendMenuAction("exportVideo"), enabled: mediaEnabled },
         ],
       },
       { type: "separator" },
